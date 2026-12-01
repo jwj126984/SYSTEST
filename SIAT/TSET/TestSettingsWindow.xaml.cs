@@ -67,8 +67,15 @@ namespace SIAT.TSET
                 JigPortComboBox.SelectedItem = Settings.ToolingJigPort;
             }
             JigBaudRateComboBox.Text = Settings.ToolingJigBaudRate.ToString();
+
+            // 测试行为
+            ContinueOnFailureRadio.IsChecked = Settings.ContinueOnFailure;
+            StopOnFailureRadio.IsChecked = !Settings.ContinueOnFailure;
+            AutoReportCheck.IsChecked = Settings.AutoGenerateReport;
+            AutoSaveLogCheck.IsChecked = Settings.AutoSaveLog;
+            ShowResultDialogCheck.IsChecked = Settings.ShowResultDialog;
             
-            // 更新治具卡串口设置面板的可见性
+            // 更新模式相关面板
             UpdateJigPortSettingsVisibility();
         }
 
@@ -93,12 +100,29 @@ namespace SIAT.TSET
         }
         
         /// <summary>
-        /// 更新治具卡串口设置面板的可见性
+        /// 按启动方式显示对应设置：条码模式只看长度，工装模式才显示两路串口
         /// </summary>
         private void UpdateJigPortSettingsVisibility()
         {
-            // 只在选择工装启动时显示治具卡串口设置
-            JigPortSettingsPanel.Visibility = ToolingStartRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            bool tooling = ToolingStartRadio.IsChecked == true;
+            bool barcode = BarcodeStartRadio.IsChecked == true;
+
+            // 工装通讯常显，但非工装模式置灰，避免用户误以为要配两路串口
+            JigPortSettingsPanel.Visibility = Visibility.Visible;
+            JigPortSettingsPanel.IsEnabled = tooling;
+            JigPortSettingsPanel.Opacity = tooling ? 1.0 : 0.55;
+
+            BarcodeSettingsPanel.Visibility = barcode ? Visibility.Visible : Visibility.Collapsed;
+
+            if (ModeHintText != null)
+            {
+                if (barcode)
+                    ModeHintText.Text = "扫码枪按键盘方式输入，长度达到即启动；下方串口只用于工装模式，当前无需配置。";
+                else if (tooling)
+                    ModeHintText.Text = "操作员双手按按钮1+2，扫码成功后治具下压；到位才启动测试，测试结束自动抬起。";
+                else
+                    ModeHintText.Text = "由操作员确认条码和产品后点击启动；适合手动调试或单件验证，无需配置串口。";
+            }
         }
 
         private void PortScanTimer_Tick(object sender, EventArgs e)
@@ -117,11 +141,30 @@ namespace SIAT.TSET
                 
                 // 更新治具卡端口列表
                 UpdateComboBoxPortList(JigPortComboBox, Settings.ToolingJigPort);
+
+                if (PortScanStatusText != null)
+                {
+                    PortScanStatusText.Text = ports.Length == 0
+                        ? "未检测到串口，请检查 USB 转串口/驱动"
+                        : $"已检测到 {ports.Length} 个串口：{string.Join("、", ports)}";
+                    PortScanStatusText.Foreground = ports.Length == 0
+                        ? System.Windows.Media.Brushes.DarkOrange
+                        : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(102, 112, 133));
+                }
             }
             catch (Exception ex)
             {
-                // 端口扫描失败，忽略
+                if (PortScanStatusText != null)
+                {
+                    PortScanStatusText.Text = $"串口扫描失败：{ex.Message}";
+                    PortScanStatusText.Foreground = System.Windows.Media.Brushes.Firebrick;
+                }
             }
+        }
+
+        private void RefreshPorts_Click(object sender, RoutedEventArgs e)
+        {
+            UpdatePortList();
         }
         
         private void UpdateComboBoxPortList(ComboBox comboBox, string savedPort)
@@ -213,6 +256,22 @@ namespace SIAT.TSET
                 if (int.TryParse(JigBaudRateComboBox.Text, out int jigBaudRate))
                 {
                     Settings.ToolingJigBaudRate = jigBaudRate;
+                }
+
+                // 测试行为
+                Settings.ContinueOnFailure = ContinueOnFailureRadio.IsChecked == true;
+                Settings.AutoGenerateReport = AutoReportCheck.IsChecked == true;
+                Settings.AutoSaveLog = AutoSaveLogCheck.IsChecked == true;
+                Settings.ShowResultDialog = ShowResultDialogCheck.IsChecked == true;
+
+                if (Settings.StartMode == StartMode.Tooling &&
+                    (string.IsNullOrWhiteSpace(Settings.ToolingJigPort) || string.IsNullOrWhiteSpace(Settings.ToolingPort)))
+                {
+                    var confirm = MessageBox.Show(
+                        "工装模式缺少扫码枪或治具板串口，保存后将无法完成“按钮触发→扫码→下压”流程。\n仍要保存吗？",
+                        "串口未配置", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (confirm != MessageBoxResult.Yes)
+                        return;
                 }
                 
                 // 保存设置

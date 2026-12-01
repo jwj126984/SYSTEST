@@ -338,7 +338,7 @@ namespace SIAT
                     }
 
                     // 打开项目编辑界面
-                    ProjectEditWindow projectEditWindow = new ProjectEditWindow(projectConfig, SelectedProject.ProjectPath);
+                    ProjectEditorWindow projectEditWindow = new ProjectEditorWindow(projectConfig, SelectedProject.ProjectPath);
                     projectEditWindow.Show();
                     this.Close();
                 }

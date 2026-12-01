@@ -171,6 +171,84 @@ namespace SIAT.Devices
         }
 
         /// <summary>
+        /// 电流标定写入（2E FD 13，ISO-TP 多帧）
+        /// 与老软件 PlayUDSHelper.Biaodin 的字节序列一致：
+        ///   10 17 | 2E FD 13 K(2) B高 | 21 B低 03 E8 00 00 03 E8 | 22 00 00 03 E8 00 00 03 | 23 E8 00
+        /// 期望肯定响应 6E FD 13。
+        /// </summary>
+        [StepDefinition("标定写入", Description = "写入电流标定 K/B(2E FD 13 多帧)", StepType = StepType.SendAndReceive)]
+        [InputBinding("K", "标定K(斜率)")]
+        [InputBinding("B", "标定B(截距,A)")]
+        [InputBinding("RequestId", "请求CAN ID(默认7E0)")]
+        [InputBinding("ResponseId", "响应CAN ID(默认7E8)")]
+        [InputBinding("Timeout", "超时(ms,默认2000)")]
+        [InputBinding("FrameType", "帧类型(Standard=标准帧,Extended=扩展帧,默认Standard)")]
+        [InputBinding("FrameFormat", "帧格式(CAN=经典CAN,CANFD=CANFD,默认CAN)")]
+        [OutputBinding("Response", "响应数据(十六进制)")]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 标定写入Step()
+        {
+            if (!double.TryParse(GetInputValue("K", "1"), out double k))
+                return FailResult("标定写入", "K 参数无效");
+            if (!double.TryParse(GetInputValue("B", "0"), out double b))
+                return FailResult("标定写入", "B 参数无效");
+
+            uint reqId = ParseHexUint(GetInputValue("RequestId", DEFAULT_REQUEST_ID.ToString("X")));
+            uint respId = ParseHexUint(GetInputValue("ResponseId", DEFAULT_RESPONSE_ID.ToString("X")));
+            int timeout = int.Parse(GetInputValue("Timeout", DEFAULT_TIMEOUT.ToString()));
+            bool isExtended = ParseFrameType(GetInputValue("FrameType", "Standard"));
+            bool useCanFd = ParseFrameFormat(GetInputValue("FrameFormat", "CAN"));
+
+            if (!IsDeviceConnected())
+                return FailResult("标定写入", "设备未连接");
+
+            try
+            {
+                ushort kRaw = (ushort)Math.Round(Math.Abs(k) * 1000);
+                short bRaw = (short)Math.Round(b * 1000);
+
+                byte[] payload = new byte[23];
+                payload[0] = 0x2E;
+                payload[1] = 0xFD;
+                payload[2] = 0x13;
+                payload[3] = (byte)(kRaw >> 8);
+                payload[4] = (byte)(kRaw & 0xFF);
+                payload[5] = (byte)((ushort)bRaw >> 8);
+                payload[6] = (byte)((ushort)bRaw & 0xFF);
+                // 后段固定填充：03 E8 00 00 ×4（与老 Biaodin 的四帧一致）
+                for (int i = 0; i < 4; i++)
+                {
+                    int offset = 7 + i * 4;
+                    payload[offset] = 0x03;
+                    payload[offset + 1] = 0xE8;
+                    payload[offset + 2] = 0x00;
+                    payload[offset + 3] = 0x00;
+                }
+
+                byte[] response = await UdsRequestAsync(reqId, respId, payload, timeout, isExtended, useCanFd);
+                string respHex = ToHexSpaced(response);
+                SetOutputValue("Response", respHex);
+
+                if (response == null || response.Length < 3 || response[0] != 0x6E)
+                {
+                    byte nrc = response != null && response.Length >= 3 ? response[2] : (byte)0;
+                    return FailResult("标定写入", $"标定未被接受，响应={respHex} NRC=0x{nrc:X2}");
+                }
+
+                SetOutputValue("Result", "成功");
+                return OkResult("标定写入", $"K={k:0.000} B={b:0.000}A 已写入");
+            }
+            catch (TimeoutException)
+            {
+                return FailResult("标定写入", $"在{timeout}ms内未收到响应");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("标定写入", ex.Message);
+            }
+        }
+
+        /// <summary>
         /// 诊断会话控制
         /// UDS服务0x10，切换诊断会话模式
         /// </summary>

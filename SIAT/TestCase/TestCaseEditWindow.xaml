@@ -74,11 +74,9 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="#F0F7FF"/>
                 </Trigger>
-                <DataTrigger Binding="{Binding IsVisible}" Value="False">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                </DataTrigger>
             </Style.Triggers>
         </Style>
+
     </Window.Resources>
 
     <Grid Background="White">
@@ -98,6 +96,7 @@
                 <TextBlock Text="用例编辑" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
                 <TextBlock Text="用例名称: " VerticalAlignment="Center"/>
                 <TextBlock x:Name="TestCaseNameText" Text="{Binding TestCaseConfig.Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <Button x:Name="BatchParamButton" Content="批量改参数" Style="{StaticResource SecondaryButtonStyle}" Click="BatchParamButton_Click" ToolTip="整条用例的所有阈值/指令/期望值在一张表里改"/>
                 <Button x:Name="SaveButton" Content="保存" Style="{StaticResource PrimaryButtonStyle}" Click="SaveButton_Click"/>
                 <Button x:Name="SaveAsButton" Content="另存为" Style="{StaticResource SecondaryButtonStyle}" Click="SaveAsButton_Click"/>
                 <Button x:Name="CloseButton" Content="关闭" Style="{StaticResource SecondaryButtonStyle}" Click="CloseButton_Click"/>
@@ -107,7 +106,6 @@
         <!-- 主内容区 -->
         <Grid Grid.Row="1" Margin="15,15,15,15" Grid.ColumnSpan="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
                 <ColumnDefinition Width="auto"/>
                 <ColumnDefinition Width="auto"/>
             </Grid.ColumnDefinitions>
@@ -213,93 +211,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- 右侧：合格值判断设置 -->
-            <Grid Grid.Column="2" Margin="10,0,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <!-- 合格值判断标题 -->
-                <TextBlock Grid.Row="0" Text="合格值判断设置" Style="{StaticResource SectionTitleStyle}"/>
-
-                <!-- 变量列表 -->
-                <ListView Grid.Row="1" x:Name="VariableList" ItemsSource="{Binding SelectedTestCaseProjectVariables}" SelectedItem="{Binding SelectedVariable}" ItemContainerStyle="{StaticResource ListItemStyle}" SelectionChanged="VariableList_SelectionChanged" Height="200" Margin="0,10,0,0">
-                    <ListView.View>
-                        <GridView>
-                            <GridViewColumn Header="变量名称" Width="150">
-                                <GridViewColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding VariableName}" Padding="5,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding VariableName}"/>
-                                    </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                            <GridViewColumn Header="变量类型" Width="100">
-                                <GridViewColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding VariableType}" Padding="5,2"/>
-                                    </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                            <GridViewColumn Header="合格值" Width="Auto">
-                                <GridViewColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding QualifiedValue}" Padding="5,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualifiedValue}"/>
-                                    </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                        </GridView>
-                    </ListView.View>
-                </ListView>
-
-                <!-- 合格值判断设置内容 -->
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
-                    <StackPanel>
-                        <TextBlock Text="变量名称:" VerticalAlignment="Center" Margin="0,10,0,0"/>
-                        <TextBlock Text="{Binding SelectedVariable.VariableName}" Margin="0,5,0,10" FontWeight="SemiBold"/>
-                        
-                        <TextBlock Text="变量类型:" VerticalAlignment="Center" Margin="0,10,0,0"/>
-                        <TextBlock Text="{Binding SelectedVariable.VariableType}" Margin="0,5,0,10"/>
-                        
-                        <TextBlock Text="合格值类型:" VerticalAlignment="Center" Margin="0,20,0,0"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <RadioButton Content="单个值" IsChecked="{Binding IsSingleValue, Mode=TwoWay}" Margin="0,0,20,0" Checked="SingleValue_Checked"/>
-                            <RadioButton Content="范围" IsChecked="{Binding IsRange, Mode=TwoWay}" Checked="Range_Checked"/>
-                        </StackPanel>
-                        
-                        <!-- 单个合格值 -->
-                        <TextBlock Text="合格值:" VerticalAlignment="Center" Margin="0,10,0,0" Visibility="{Binding IsSingleValue, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <StackPanel Margin="0,10,0,0" Orientation="Vertical" IsEnabled="{Binding IsSingleValue}" Visibility="{Binding IsSingleValue, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBox x:Name="SingleValueTextBox" Text="{Binding SingleValue, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" />
-                            <TextBox x:Name="SingleValueNumericTextBox" Text="{Binding SingleValue, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" 
-                                     PreviewTextInput="Numeric_PreviewTextInput" InputMethod.IsInputMethodEnabled="False" Visibility="Collapsed"/>
-                            <ComboBox x:Name="SingleValueBoolComboBox" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" Visibility="Collapsed">
-                                <ComboBoxItem Content="True"/>
-                                <ComboBoxItem Content="False"/>
-                            </ComboBox>
-                        </StackPanel>
-                        
-                        <!-- 合格范围 -->
-                        <TextBlock Text="合格范围:" VerticalAlignment="Center" Margin="0,10,0,0" Visibility="{Binding IsRange, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" IsEnabled="{Binding IsRange}" Visibility="{Binding IsRange, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <StackPanel Width="100" Orientation="Vertical">
-                                <TextBox x:Name="RangeStartTextBox" Text="{Binding RangeStart, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" />
-                                <TextBox x:Name="RangeStartNumericTextBox" Text="{Binding RangeStart, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" 
-                                         PreviewTextInput="Numeric_PreviewTextInput" InputMethod.IsInputMethodEnabled="False" Visibility="Collapsed"/>
-                            </StackPanel>
-                            <TextBlock Text="至" VerticalAlignment="Center" Margin="5,0,5,0"/>
-                            <StackPanel Width="100" Orientation="Vertical">
-                                <TextBox x:Name="RangeEndTextBox" Text="{Binding RangeEnd, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" />
-                                <TextBox x:Name="RangeEndNumericTextBox" Text="{Binding RangeEnd, Mode=TwoWay}" Height="30" Padding="8" BorderBrush="#D1D5DB" BorderThickness="1" Background="#FFFFFF" 
-                                         PreviewTextInput="Numeric_PreviewTextInput" InputMethod.IsInputMethodEnabled="False" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </StackPanel>
-                        
-                        <Button Content="保存合格值设置" Style="{StaticResource PrimaryButtonStyle}" Margin="0,20,0,0" Click="SaveQualifiedValueButton_Click"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
         </Grid>
 
         <!-- 状态栏 -->

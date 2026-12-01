@@ -128,11 +128,12 @@ namespace SIAT.TSET
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.IsSuccess = false;
-                result.ErrorMessage = "执行超时";
-                result.ActualValue = "超时异常";
+                string message = DescribeStepExecutionError(step, ex, "执行超时");
+                result.ErrorMessage = message;
+                result.ActualValue = $"超时：{message}";
 
                 // 通知执行错误，指定错误类型为超时
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Timeout, "执行测试步骤超时"));
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Timeout, message));
                 
                 return result;
             }
@@ -142,11 +143,12 @@ namespace SIAT.TSET
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = "配置错误";
+                string message = DescribeStepExecutionError(step, ex, "配置或操作无效");
+                result.ErrorMessage = message;
+                result.ActualValue = $"配置错误：{message}";
 
                 // 通知执行错误，指定错误类型为配置错误
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Configuration, "无效的配置或操作"));
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Configuration, message));
                 
                 return result;
             }
@@ -156,11 +158,12 @@ namespace SIAT.TSET
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = "通信错误";
+                string message = DescribeStepExecutionError(step, ex, "通信或IO异常");
+                result.ErrorMessage = message;
+                result.ActualValue = $"通信错误：{message}";
 
                 // 通知执行错误，指定错误类型为通信错误
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Communication, "通信或IO异常"));
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Communication, message));
                 
                 return result;
             }
@@ -170,14 +173,42 @@ namespace SIAT.TSET
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = $"异常: {ex.Message}";
+                string message = DescribeStepExecutionError(step, ex, "执行异常");
+                result.ErrorMessage = message;
+                result.ActualValue = $"异常：{message}";
 
                 // 通知执行错误，使用默认错误类型
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Unknown, "未知异常"));
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Unknown, message));
                 
                 return result;
             }
+        }
+
+        /// <summary>
+        /// 统一补全“设备名 + 错误原因”，避免底层异常只剩串口/网络信息
+        /// </summary>
+        private static string DescribeStepExecutionError(TestStepConfig step, Exception ex, string fallback)
+        {
+            string message = EnsureDeviceContext(step, ex.Message, fallback);
+            if (ex is TimeoutException && !message.Contains("超时", StringComparison.OrdinalIgnoreCase)
+                && !message.Contains("timeout", StringComparison.OrdinalIgnoreCase))
+            {
+                message = $"通信超时：{message}";
+            }
+            return message;
+        }
+
+        private static string EnsureDeviceContext(TestStepConfig step, string? rawMessage, string fallback)
+        {
+            string message = (rawMessage ?? string.Empty).Trim();
+            if (message.Length == 0)
+                message = fallback;
+
+            string device = (step.DeviceName ?? string.Empty).Trim();
+            if (device.Length > 0 && !message.Contains(device, StringComparison.OrdinalIgnoreCase))
+                message = $"设备「{device}」：{message}";
+
+            return message;
         }
 
         /// <summary>
@@ -195,6 +226,7 @@ namespace SIAT.TSET
                 var protocolResult = await ExecuteProtocolBasedStepAsync(step);
                 result.ActualValue = protocolResult.ActualValue;
                 result.IsSuccess = protocolResult.IsSuccess;
+                result.ErrorMessage = protocolResult.ErrorMessage;
 
                 // 无论测试结果如何，都解析响应数据并更新变量
                 StepProgress?.Invoke(this, new TestStepProgressEventArgs(step.Name, 70, "解析响应数据并更新绑定变量"));
@@ -204,10 +236,14 @@ namespace SIAT.TSET
             }
             catch (Exception ex)
             {
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Execution, "执行设备步骤失败"));
+                var inner = ex is System.Reflection.TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException
+                    : ex;
+                string message = DescribeStepExecutionError(step, inner, "执行设备步骤失败");
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, inner, ErrorLevel.Error, ErrorType.Execution, message));
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = $"执行失败: {ex.Message}";
+                result.ErrorMessage = message;
+                result.ActualValue = $"执行失败：{message}";
             }
 
             return result;
@@ -268,6 +304,12 @@ namespace SIAT.TSET
             // 执行设备步骤
             StepProgress?.Invoke(this, new TestStepProgressEventArgs(step.Name, 50, "执行设备步骤方法"));
             var deviceResult = await deviceInstance.ExecuteStepAsync(step.Name, inputParams);
+
+            // 设备步骤自身的错误也补上设备名，避免只显示“接收超时”之类的底层信息
+            if (deviceResult != null && !deviceResult.IsSuccess)
+            {
+                deviceResult.ErrorMessage = EnsureDeviceContext(step, deviceResult.ErrorMessage, "设备步骤执行失败");
+            }
 
             // 处理输出绑定
             if (step.OutputBindings != null && step.OutputBindings.Count > 0 && deviceResult.OutputValues != null)
@@ -347,6 +389,9 @@ namespace SIAT.TSET
                 var pluginResult = await executor.ExecutePluginStepAsync(step.Name, inputParams);
                 result.ActualValue = pluginResult.ActualValue;
                 result.IsSuccess = pluginResult.IsSuccess;
+                result.IsJudged = pluginResult.IsJudged;
+                result.ErrorMessage = pluginResult.ErrorMessage;
+                result.OutputValues = pluginResult.OutputValues;
 
                 // 处理输出绑定
                 if (step.OutputBindings != null && step.OutputBindings.Count > 0)
@@ -381,10 +426,11 @@ namespace SIAT.TSET
             catch (Exception ex)
             {
                 StepProgress?.Invoke(this, new TestStepProgressEventArgs(step.Name, 100, "执行失败"));
-                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Execution, "执行插件步骤失败"));
+                string message = EnsureDeviceContext(step, ex.Message, "执行插件步骤失败");
+                ExecutionError?.Invoke(this, new TestExecutionErrorEventArgs(step.Name, ex, ErrorLevel.Error, ErrorType.Execution, message));
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = $"执行失败: {ex.Message}";
+                result.ErrorMessage = message;
+                result.ActualValue = $"执行失败：{message}";
             }
 
             return result;
@@ -981,6 +1027,12 @@ namespace SIAT.TSET
             {
                 // 获取步骤关联的设备名称
                 string deviceName = step.DeviceName;
+
+                // 指定了设备但找不到通讯实例，不能退回默认协议处理器，否则会掩盖“设备未连接”
+                if (!string.IsNullOrEmpty(deviceName) && !_deviceCommunications.ContainsKey(deviceName))
+                {
+                    throw new InvalidOperationException($"设备「{deviceName}」未连接或未找到通讯实例");
+                }
                 
                 // 检查是否有对应的通讯实例
                 if (!string.IsNullOrEmpty(deviceName) && _deviceCommunications.TryGetValue(deviceName, out var communication))
@@ -1050,26 +1102,8 @@ namespace SIAT.TSET
                             
                             // 处理响应结果
                             result.ActualValue = response;
-                            
-                            // 增强的响应结果判断逻辑，添加更多失败关键词检查
+                            // 只判断执行层面是否收到响应；响应内容是否合格由“变量显示”步骤统一判定
                             isSuccess = !string.IsNullOrEmpty(response);
-                            if (isSuccess)
-                            {
-                                // 定义常见的失败关键词列表
-                                var failureKeywords = new[]
-                                {
-                                    // 中文失败关键词
-                                    "失败", "错误", "异常", "超时", "故障", "无效", "拒绝", "失败",
-                                    // 英文失败关键词（不区分大小写）
-                                    "fail", "error", "exception", "timeout", "failed", "err", "invalid", "reject",
-                                    // 其他失败标识
-                                    "0x", "FAIL", "ERR", "EXCEPTION", "TIMEOUT"
-                                };
-                                
-                                // 检查响应是否包含任何失败关键词（不区分大小写）
-                                isSuccess = !failureKeywords.Any(keyword => 
-                                    response.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
-                            }
                             break;
                         
                         case TestStepType.SendOnly:
@@ -1193,6 +1227,7 @@ namespace SIAT.TSET
                     }
                     else
                     {
+                        result.ErrorMessage = EnsureDeviceContext(step, null, "设备未返回数据");
                         StepProgress?.Invoke(this, new TestStepProgressEventArgs(step.Name, 100, "测试失败"));
                     }
                 }
@@ -1229,8 +1264,11 @@ namespace SIAT.TSET
             catch (TimeoutException ex)
             {
                 StepProgress?.Invoke(this, new TestStepProgressEventArgs(step.Name, 100, "测试失败"));
-                string deviceName = step.DeviceName;
-                string errorMessage = string.IsNullOrEmpty(deviceName) ? "设备接收超时" : $"设备 {deviceName} 接收超时";
+                string deviceName = (step.DeviceName ?? string.Empty).Trim();
+                string detail = (ex.Message ?? string.Empty).Trim();
+                string errorMessage = deviceName.Length == 0
+                    ? $"通信接收超时（5000ms）：{(detail.Length == 0 ? "未收到设备响应" : detail)}"
+                    : $"设备「{deviceName}」通信接收超时（5000ms）：{(detail.Length == 0 ? "未收到设备响应" : detail)}";
                 throw new TimeoutException(errorMessage, ex);
             }
             catch (Exception)
@@ -1263,6 +1301,8 @@ namespace SIAT.TSET
     {
         public string StepName { get; set; } = string.Empty;
         public bool IsSuccess { get; set; }
+        /// <summary>该步骤是否参与合格判定；false 表示“变量显示”的只显示项</summary>
+        public bool IsJudged { get; set; } = true;
         public string ActualValue { get; set; } = string.Empty;
         public TimeSpan Duration { get; set; }
         public string ErrorMessage { get; set; } = string.Empty;
@@ -1445,18 +1485,14 @@ namespace SIAT.TSET
                     response = responseBuilder.ToString().Trim();
                 }
                 
-                // 验证响应
+                // 只验证执行层面是否收到响应；响应内容是否合格由“变量显示”步骤判定
                 bool isSuccess = !string.IsNullOrEmpty(response);
-                if (!string.IsNullOrEmpty(expectedResponse))
-                {
-                    isSuccess = response.Contains(expectedResponse, StringComparison.OrdinalIgnoreCase);
-                }
-                
+
                 return new TestStepResult 
                 {
                     IsSuccess = isSuccess, 
                     ActualValue = response,
-                    ErrorMessage = isSuccess ? null : "响应验证失败"
+                    ErrorMessage = isSuccess ? null : "未收到响应"
                 };
             }
             catch (Exception ex)

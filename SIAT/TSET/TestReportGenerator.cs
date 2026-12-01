@@ -36,17 +36,20 @@ namespace SIAT.TSET
             report.AppendLine($"  测试结果: {(testPassed ? "通过" : "失败")}");
             report.AppendLine();
             
-            // 项目统计
+            // 项目统计（只显示项不计入通过/失败）
             int totalSteps = stepResults.Count;
-            int passedSteps = stepResults.Count(r => r.IsSuccess);
-            int failedSteps = stepResults.Count(r => !r.IsSuccess);
-            double passRate = totalSteps > 0 ? (double)passedSteps / totalSteps * 100 : 0;
+            int passedSteps = stepResults.Count(r => r.IsJudged && r.IsSuccess);
+            int failedSteps = stepResults.Count(r => r.IsJudged && !r.IsSuccess);
+            int displayOnlySteps = stepResults.Count(r => !r.IsJudged);
+            int judgedSteps = passedSteps + failedSteps;
+            double passRate = judgedSteps > 0 ? (double)passedSteps / judgedSteps * 100 : 0;
             
             report.AppendLine("测试统计:");
             report.AppendLine($"  总步骤数: {totalSteps}");
             report.AppendLine($"  通过步骤: {passedSteps}");
             report.AppendLine($"  失败步骤: {failedSteps}");
-            report.AppendLine($"  通过率: {passRate:F2}%");
+            report.AppendLine($"  只显示步骤: {displayOnlySteps}");
+            report.AppendLine($"  通过率: {passRate:F2}%（按判断项计算）");
             report.AppendLine();
             
             // 详细步骤结果
@@ -57,7 +60,7 @@ namespace SIAT.TSET
             {
                 var result = stepResults[i];
                 report.AppendLine($"步骤 {i + 1}: {result.StepName}");
-                report.AppendLine($"  状态: {(result.IsSuccess ? "✓ 通过" : "✗ 失败")}");
+                report.AppendLine($"  状态: {(result.IsJudged ? (result.IsSuccess ? "✓ 通过" : "✗ 失败") : "○ 只显示（不判断）")}");
                 report.AppendLine($"  耗时: {result.Duration.TotalSeconds:F3} 秒");
                 
                 if (!string.IsNullOrEmpty(result.ActualValue))
@@ -96,7 +99,7 @@ namespace SIAT.TSET
             report.AppendLine("========================================");
             if (testPassed)
             {
-                report.AppendLine("✓ 测试通过 - 所有测试步骤均执行成功");
+                report.AppendLine("✓ 测试通过 - 所有判断项均通过");
             }
             else
             {
@@ -151,18 +154,21 @@ namespace SIAT.TSET
             html.AppendLine($"        <p><strong>测试结果:</strong> <span style=\"color: {(testPassed ? "#4CAF50" : "#f44336")}\">{(testPassed ? "通过" : "失败")}</span></p>");
             html.AppendLine("    </div>");
             
-            // 测试统计
+            // 测试统计（只显示项不计入通过/失败）
             int totalSteps = stepResults.Count;
-            int passedSteps = stepResults.Count(r => r.IsSuccess);
-            int failedSteps = stepResults.Count(r => !r.IsSuccess);
-            double passRate = totalSteps > 0 ? (double)passedSteps / totalSteps * 100 : 0;
+            int passedSteps = stepResults.Count(r => r.IsJudged && r.IsSuccess);
+            int failedSteps = stepResults.Count(r => r.IsJudged && !r.IsSuccess);
+            int displayOnlySteps = stepResults.Count(r => !r.IsJudged);
+            int judgedSteps = passedSteps + failedSteps;
+            double passRate = judgedSteps > 0 ? (double)passedSteps / judgedSteps * 100 : 0;
             
             html.AppendLine("    <div class=\"summary\">");
             html.AppendLine("        <h2>测试统计</h2>");
             html.AppendLine($"        <p><strong>总步骤数:</strong> {totalSteps}</p>");
             html.AppendLine($"        <p><strong>通过步骤:</strong> <span style=\"color: #4CAF50\">{passedSteps}</span></p>");
             html.AppendLine($"        <p><strong>失败步骤:</strong> <span style=\"color: #f44336\">{failedSteps}</span></p>");
-            html.AppendLine($"        <p><strong>通过率:</strong> {passRate:F2}%</p>");
+            html.AppendLine($"        <p><strong>只显示步骤:</strong> <span style=\"color: #9E9E9E\">{displayOnlySteps}</span></p>");
+            html.AppendLine($"        <p><strong>通过率:</strong> {passRate:F2}%（按判断项计算）</p>");
             html.AppendLine("    </div>");
             
             // 详细步骤结果
@@ -174,7 +180,9 @@ namespace SIAT.TSET
                 
                 html.AppendLine($"    <div class=\"{stepClass}\">");
                 html.AppendLine($"        <h3>步骤 {i + 1}: {result.StepName}</h3>");
-                html.AppendLine($"        <p><strong>状态:</strong> <span style=\"color: {(result.IsSuccess ? "#4CAF50" : "#f44336")}\">{(result.IsSuccess ? "✓ 通过" : "✗ 失败")}</span></p>");
+                string statusColor = !result.IsJudged ? "#9E9E9E" : (result.IsSuccess ? "#4CAF50" : "#f44336");
+                string statusText = !result.IsJudged ? "○ 只显示（不判断）" : (result.IsSuccess ? "✓ 通过" : "✗ 失败");
+                html.AppendLine($"        <p><strong>状态:</strong> <span style=\"color: {statusColor}\">{statusText}</span></p>");
                 html.AppendLine($"        <p><strong>耗时:</strong> {result.Duration.TotalSeconds:F3} 秒</p>");
                 
                 if (!string.IsNullOrEmpty(result.ActualValue))
@@ -196,7 +204,7 @@ namespace SIAT.TSET
             html.AppendLine("        <h2>测试结论</h2>");
             if (testPassed)
             {
-                html.AppendLine("        <p>✓ 测试通过 - 所有测试步骤均执行成功</p>");
+                html.AppendLine("        <p>✓ 测试通过 - 所有判断项均通过</p>");
             }
             else
             {
@@ -272,9 +280,11 @@ namespace SIAT.TSET
                 row++;
                 
                 int totalSteps = stepResults.Count;
-                int passedSteps = stepResults.Count(r => r.IsSuccess);
-                int failedSteps = stepResults.Count(r => !r.IsSuccess);
-                double passRate = totalSteps > 0 ? (double)passedSteps / totalSteps * 100 : 0;
+                int passedSteps = stepResults.Count(r => r.IsJudged && r.IsSuccess);
+                int failedSteps = stepResults.Count(r => r.IsJudged && !r.IsSuccess);
+                int displayOnlySteps = stepResults.Count(r => !r.IsJudged);
+                int judgedSteps = passedSteps + failedSteps;
+                double passRate = judgedSteps > 0 ? (double)passedSteps / judgedSteps * 100 : 0;
                 
                 worksheet.Cells[row, 1].Value = "总步骤数:";
                 worksheet.Cells[row, 2].Value = totalSteps;
@@ -290,8 +300,13 @@ namespace SIAT.TSET
                 worksheet.Cells[row, 2].Style.Font.Color.SetColor(System.Drawing.Color.Red);
                 row++;
                 
+                worksheet.Cells[row, 1].Value = "只显示步骤:";
+                worksheet.Cells[row, 2].Value = displayOnlySteps;
+                worksheet.Cells[row, 2].Style.Font.Color.SetColor(System.Drawing.Color.Gray);
+                row++;
+                
                 worksheet.Cells[row, 1].Value = "通过率:";
-                worksheet.Cells[row, 2].Value = $"{passRate:F2}%";
+                worksheet.Cells[row, 2].Value = $"{passRate:F2}%（按判断项计算）";
                 row++;
                 
                 row++;
@@ -324,8 +339,8 @@ namespace SIAT.TSET
                     
                     worksheet.Cells[row, 1].Value = i + 1;
                     worksheet.Cells[row, 2].Value = result.StepName;
-                    worksheet.Cells[row, 3].Value = result.IsSuccess ? "通过" : "失败";
-                    worksheet.Cells[row, 3].Style.Font.Color.SetColor(result.IsSuccess ? System.Drawing.Color.Green : System.Drawing.Color.Red);
+                    worksheet.Cells[row, 3].Value = result.IsJudged ? (result.IsSuccess ? "通过" : "失败") : "只显示";
+                    worksheet.Cells[row, 3].Style.Font.Color.SetColor(!result.IsJudged ? System.Drawing.Color.Gray : (result.IsSuccess ? System.Drawing.Color.Green : System.Drawing.Color.Red));
                     worksheet.Cells[row, 4].Value = result.Duration.TotalSeconds.ToString("F3");
                     worksheet.Cells[row, 5].Value = result.ActualValue;
                     worksheet.Cells[row, 6].Value = result.ErrorMessage;

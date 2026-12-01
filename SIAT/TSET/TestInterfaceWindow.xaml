@@ -6,49 +6,39 @@
         xmlns:local="clr-namespace:SIAT"
         xmlns:tset="clr-namespace:SIAT.TSET"
         mc:Ignorable="d"
-        Title="测试界面" 
-        Height="900" 
-        Width="1400"
-        MinHeight="600"
-        MinWidth="900"
+        Title="测试界面"
+        Height="940"
+        Width="1480"
+        MinHeight="720"
+        MinWidth="1120"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
         AllowsTransparency="True"
-        Background="Transparent">
+        Background="Transparent"
+        FontFamily="Microsoft YaHei UI">
 
     <Window.Resources>
-        <!-- 转换器声明 -->
         <local:StatusToColorConverter x:Key="StatusToColorConverter"/>
         <local:IndexConverter x:Key="IndexConverter"/>
         <local:StatusToTextConverter x:Key="StatusToTextConverter"/>
         <local:TestStepStatusToColorConverter x:Key="TestStepStatusToColorConverter"/>
         <tset:ExpandedToSymbolConverter x:Key="ExpandedToSymbolConverter"/>
 
-        <!-- 窗口控制按钮样式 -->
         <Style x:Key="WindowControlButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="40"/>
-            <Setter Property="Height" Value="30"/>
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="28"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="2,0,2,0"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#3A3A3A"/>
+                    <Setter Property="Background" Value="#1E3A5F"/>
                     <Setter Property="Foreground" Value="White"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#555555"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
-
-        <!-- 关闭按钮特殊样式 -->
         <Style x:Key="WindowCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource WindowControlButtonStyle}">
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -58,809 +48,794 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 主要按钮样式 -->
         <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-            <Setter Property="FontSize" Value="17"/>
-            <Setter Property="Height" Value="50"/>
-            <Setter Property="Width" Value="130"/>
-            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="18,0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Background" Value="#0078D4"/>
+            <Setter Property="Background" Value="#0B5CAB"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="BorderBrush" Value="#005A9E"/>
-            <Setter Property="Margin" Value="8,0,0,0"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#005A9E"/>
+                    <Setter Property="Background" Value="#084A8A"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#004578"/>
+                    <Setter Property="Background" Value="#063A6B"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.6"/>
+                    <Setter Property="Opacity" Value="0.55"/>
                     <Setter Property="Cursor" Value="Arrow"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
-
         <Style x:Key="SuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="Background" Value="#28A745"/>
-            <Setter Property="BorderBrush" Value="#218838"/>
+            <Setter Property="Background" Value="#1E8E3E"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#218838"/>
+                    <Setter Property="Background" Value="#177334"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#1E7E34"/>
+                    <Setter Property="Background" Value="#115A28"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.55"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
-
         <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="Background" Value="#DC3545"/>
-            <Setter Property="BorderBrush" Value="#C82333"/>
+            <Setter Property="Background" Value="#C62828"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#C82333"/>
+                    <Setter Property="Background" Value="#A31F1F"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#BD2130"/>
+                    <Setter Property="Background" Value="#821818"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.55"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
-
-        <!-- 小按钮样式 -->
-        <Style x:Key="SmallButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Height" Value="26"/>
-            <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-        </Style>
-
-        <Style x:Key="SuccessSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Height" Value="26"/>
-            <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-            <Setter Property="Background" Value="#28A745"/>
-            <Setter Property="BorderBrush" Value="#218838"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#218838"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#1E7E34"/>
-                </Trigger>
-            </Style.Triggers>
-            
-        </Style>
-        <!-- 数据网格样式 -->
-        <Style TargetType="DataGrid">
+        <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E0E0E0"/>
+            <Setter Property="Foreground" Value="#344054"/>
+            <Setter Property="BorderBrush" Value="#D0D5DD"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="RowHeight" Value="32"/>
-            <Setter Property="AutoGenerateColumns" Value="False"/>
-            <Setter Property="CanUserAddRows" Value="False"/>
-            <Setter Property="CanUserDeleteRows" Value="False"/>
-            <Setter Property="SelectionMode" Value="Single"/>
-            <Setter Property="SelectionUnit" Value="FullRow"/>
-            <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#F5F5F5"/>
-            <Setter Property="VerticalGridLinesBrush" Value="#F5F5F5"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F2F4F7"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SmallButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
         </Style>
 
-        <Style TargetType="DataGridCell">
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="6,4"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E4E7EC"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
         </Style>
-
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8F9FA"/>
-            <Setter Property="BorderBrush" Value="#E0E0E0"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Padding" Value="6,6"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        </Style>
-
-        <!-- 文本框样式 -->
-        <Style TargetType="TextBox">
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Padding" Value="6"/>
-            <Setter Property="BorderBrush" Value="#D1D1D1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="CaptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#667085"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="MetricLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#667085"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="MetricValueStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="BadgeStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
         <Style TargetType="TextBlock">
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-
-        <Style TargetType="Label">
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-        </Style>
-
-        <!-- 组合框样式 -->
-        <Style TargetType="ComboBox">
+        <Style TargetType="TextBox">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Height" Value="30"/>
-            <Setter Property="Padding" Value="6,0"/>
-            <Setter Property="BorderBrush" Value="#D1D1D1"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="BorderBrush" Value="#D0D5DD"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Background" Value="White"/>
         </Style>
-
-        <!-- 状态指示灯样式 -->
-        <Style x:Key="StatusIndicatorStyle" TargetType="Border">
-            <Setter Property="Width" Value="8"/>
+        <Style TargetType="ProgressBar">
             <Setter Property="Height" Value="8"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-        </Style>
-
-        <!-- 统计卡片样式 -->
-        <Style x:Key="StatCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E8E8E8"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Padding" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Background" Value="#E4E7EC"/>
+            <Setter Property="Foreground" Value="#0B5CAB"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="4"/>
+                            <Border x:Name="PART_Track"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="4"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <!-- 窗口阴影效果 -->
-    <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4">
+    <Border BorderBrush="#CFD8E3" BorderThickness="1" CornerRadius="10" Background="#F5F7FA">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="20" ShadowDepth="2" Opacity="0.2" Direction="270"/>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.18" Direction="270"/>
         </Border.Effect>
 
-        <Grid Background="White">
+        <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="44"/>
-                <!-- 标题栏 -->
-                <RowDefinition Height="75"/>
-                <!-- 控制区域 -->
+                <RowDefinition Height="46"/>
+                <RowDefinition Height="132"/>
+                <RowDefinition Height="62"/>
                 <RowDefinition Height="*"/>
-                <!-- 主要内容 -->
-                <RowDefinition Height="Auto"/>
-                <!-- 测试进度条 -->
-                <RowDefinition Height="Auto"/>
-                <!-- 状态栏 -->
+                <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
 
-            <!-- 自定义标题栏 -->
-            <Border Grid.Row="0" Background="#0078D4" 
-                    BorderBrush="#005A9E" BorderThickness="0,0,0,1" CornerRadius="4,4,0,0">
-                <Grid>
+            <!-- 标题栏 -->
+            <Border Grid.Row="0" Background="#0B1F33" CornerRadius="9,9,0,0" MouseLeftButtonDown="Window_MouseDown">
+                <Grid Margin="14,0,8,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-
-                    <!-- 图标和标题 -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
-                        <TextBlock Text="🧪" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="测试界面" 
-                                   FontSize="14" 
-                                   FontWeight="Bold"
-                                   Foreground="White"
-                                   VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="🧪" FontSize="15" Margin="0,0,8,0"/>
+                        <TextBlock Text="整机功能测试" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                        <Border Background="#16344F" CornerRadius="4" Padding="7,2" Margin="10,0,0,0">
+                            <TextBlock Text="H47A / FCT-YL-12V" FontSize="10.5" Foreground="#9CC3E5"/>
+                        </Border>
                     </StackPanel>
 
-                    <!-- 测试状态指示 -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border x:Name="TestStatusIndicator" 
-                                Width="8" 
-                                Height="8" 
-                                CornerRadius="4"
-                                Background="#6C757D"
-                                Margin="0,0,6,0"/>
-                        <TextBlock x:Name="TestStatusText" 
-                                   Text="就绪" 
-                                   Foreground="White"
-                                   FontWeight="SemiBold"
-                                   FontSize="12.5"/>
+                        <Border x:Name="TestStatusIndicator" Width="8" Height="8" CornerRadius="4"
+                                Background="#94A3B8" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="TestStatusText" Text="就绪" Foreground="White"
+                                   FontWeight="SemiBold" FontSize="12"/>
                     </StackPanel>
 
-                    <!-- 窗口控制按钮组 -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                        <!-- 缩小按钮 -->
-                        <Button x:Name="WindowMinimizeButton"
-                                Content="🗕" 
-                                Style="{StaticResource WindowControlButtonStyle}"
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="WindowMinimizeButton" Content="—" Style="{StaticResource WindowControlButtonStyle}"
                                 Click="WindowMinimizeButton_Click"/>
-                        <!-- 全屏按钮 -->
-                        <Button x:Name="WindowMaximizeButton"
-                                Content="🗖" 
-                                Style="{StaticResource WindowControlButtonStyle}"
+                        <Button x:Name="WindowMaximizeButton" Content="□" Style="{StaticResource WindowControlButtonStyle}"
                                 Click="WindowMaximizeButton_Click"/>
-                        <!-- 关闭按钮 -->
-                        <Button x:Name="WindowCloseButton"
-                                Content="🗙" 
-                                Style="{StaticResource WindowCloseButtonStyle}"
+                        <Button x:Name="WindowCloseButton" Content="✕" Style="{StaticResource WindowCloseButtonStyle}"
                                 Click="WindowCloseButton_Click"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- 控制区域 -->
-            <Border Grid.Row="1" Background="#F8F9FA" BorderBrush="#E8E8E8" BorderThickness="0,0,0,1" Padding="16,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 文件选择区域 -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="📁" FontSize="20" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="用例选择:" FontWeight="Medium" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <Border Background="White" BorderBrush="#D1D1D1" BorderThickness="1" CornerRadius="3" Width="200" Height="50" Margin="0,0,8,0">
-                            <TextBlock x:Name="TestCaseFileText" 
-                                       Text="未选择用例文件" 
-                                       FontSize="16" 
-                                       Foreground="#666666"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0"/>
-                        </Border>
-                        <Button x:Name="SelectTestCaseButton"
-                                Content="选择用例"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                
-                                Margin="0,0,0,0"
-                                Click="SelectTestCaseButton_Click"/>
-                    </StackPanel>
-
-                    <!-- 当前用例信息 -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock x:Name="CurrentTestCaseText" 
-                                   Text="" 
-                                   FontSize="18" 
-                                   Foreground="#333333"
-                                   VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TestCaseProjectsText" 
-                                   Text="" 
-                                   FontSize="16" 
-                                   Foreground="#666666"
-                                   VerticalAlignment="Center"
-                                   Margin="8,0,0,0"/>
-                    </StackPanel>
-
-                    <!-- 按钮组 -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="测试设置" 
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                
-                                Click="TestSettingsButton_Click"/>
-
-                        <Button x:Name="StartTestButton"
-                                Content="▶ 启动测试" 
-                                Style="{StaticResource SuccessButtonStyle}"
-                               
-                                Click="StartTestButton_Click" Cursor=""/>
-
-                        <Button x:Name="StopTestButton"
-                                Content="⏹ 停止测试" 
-                                Style="{StaticResource DangerButtonStyle}"
-                           
-                                IsEnabled="False"
-                                Click="StopTestButton_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- 主要内容区域 -->
-            <Grid Grid.Row="2" Margin="0">
+            <!-- 状态总览 -->
+            <Grid Grid.Row="1" Margin="14,12,14,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" MinWidth="400"/>
-                    <ColumnDefinition Width="1*" MinWidth="340"/>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="330"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="270"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- 左侧：测试步骤列表 -->
-                <Border Grid.Column="0" Margin="12,12,6,12">
+                <!-- 本次结果 -->
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="本次结果" Style="{StaticResource CaptionStyle}"/>
+                            <Border x:Name="RunResultBadge" Background="#F2F4F7" CornerRadius="4" Padding="7,2" Margin="8,0,0,0">
+                                <TextBlock x:Name="RunResultBadgeText" Text="待测试" FontSize="10.5" Foreground="#667085"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="RunResultText" Text="READY" FontSize="26" FontWeight="Bold"
+                                       Foreground="#344054"/>
+                            <TextBlock x:Name="RunResultDetailText" Text="选择用例并扫描条码后开始"
+                                       Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="步骤 " Style="{StaticResource CaptionStyle}"/>
+                                <TextBlock x:Name="RunStepCountText" Text="0 / 0" FontSize="11.5" FontWeight="SemiBold" Foreground="#344054"/>
+                                <TextBlock Text="  通过 " Style="{StaticResource CaptionStyle}" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="RunPassedText" Text="0" FontSize="11.5" FontWeight="Bold" Foreground="#1E8E3E"/>
+                                <TextBlock Text="  失败 " Style="{StaticResource CaptionStyle}"/>
+                                <TextBlock x:Name="RunFailedText" Text="0" FontSize="11.5" FontWeight="Bold" Foreground="#C62828"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" x:Name="RunDurationText" Text="0.000s" Style="{StaticResource CaptionStyle}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- 当前用例 -->
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="14,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="当前用例" Style="{StaticResource CaptionStyle}"/>
+                            <Button x:Name="SelectTestCaseButton" Grid.Column="1" Content="选择用例"
+                                    Style="{StaticResource SmallButtonStyle}" Click="SelectTestCaseButton_Click"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="CurrentTestCaseText" Text="未选择用例" FontSize="18" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock x:Name="TestCaseProjectsText" Text="" FontSize="11.5" Foreground="#667085" Margin="10,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="TestCaseFileText" Text="未选择用例文件" Style="{StaticResource CaptionStyle}"
+                                       Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal">
+                            <TextBlock Text="启动方式：" Style="{StaticResource CaptionStyle}"/>
+                            <TextBlock x:Name="StartModeHintText" Text="工装启动" FontSize="11.5" Foreground="#0B5CAB" FontWeight="SemiBold"/>
+                            <TextBlock Text="   操作员：" Style="{StaticResource CaptionStyle}" Margin="12,0,0,0"/>
+                            <TextBlock x:Name="CurrentUserText" Text="未登录" FontSize="11.5" Foreground="#344054"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 进度 -->
+                <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="14,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="测试进度" Style="{StaticResource CaptionStyle}"/>
+                            <TextBlock Grid.Column="1" x:Name="ProgressPercentageText" Text="0.0%"
+                                       FontSize="16" FontWeight="Bold" Foreground="#0B5CAB"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <ProgressBar x:Name="TestProgressBar" Height="10" Value="0" Maximum="100" Margin="0,8,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ProgressDetailText" Text="等待开始" Style="{StaticResource CaptionStyle}"/>
+                                <TextBlock Grid.Column="1" x:Name="CurrentTestTimeText" Text="0.000s"
+                                           FontSize="11.5" FontWeight="SemiBold" Foreground="#344054"/>
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="进度按已执行步骤数计算" Style="{StaticResource CaptionStyle}" FontSize="10.5"/>
+                    </Grid>
+                </Border>
+
+                <!-- 累计统计 -->
+                <Border Grid.Column="6" Style="{StaticResource CardStyle}" Padding="12,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-
-                        <!-- 标题 -->
-                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="📋" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="测试列表" 
-                                   FontSize="13.5" 
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center"/>
-
-                        </StackPanel>
-
-                        <!-- 测试步骤树形视图 -->
-                        <Grid Grid.Row="1">
+                        <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="38*"/>
-                                <ColumnDefinition Width="43*"/>
-                                <ColumnDefinition Width="659*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- 列头 -->
-                            <Border Grid.Row="0" Background="#F0F0F0" BorderBrush="#CCCCCC" BorderThickness="0,0,0,2" Grid.ColumnSpan="3">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="3*" MinWidth="180"/>
-                                        <ColumnDefinition Width="2*" MinWidth="140"/>
-                                        <ColumnDefinition Width="2*" MinWidth="140"/>
-                                        <ColumnDefinition Width="1*" MinWidth="80"/>
-                                        <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                        <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Grid.Column="0" Text="变量名称" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="合格值" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="2" Text="实测值" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="单位" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="测试结果" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="5" Text="耗时" FontSize="12" FontWeight="Bold" Foreground="#222222" Padding="8,6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <TreeView 
-                                      x:Name="TestStepsTreeView" 
-                                      ItemsSource="{Binding TestProjects}"
-                                      BorderThickness="0"
-                                      Background="White" Grid.ColumnSpan="3" Margin="0,29,0,0" Grid.RowSpan="2">
-                                <TreeView.ItemContainerStyle>
-                                    <Style TargetType="{x:Type TreeViewItem}">
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="BorderBrush" Value="Transparent"/>
-                                        <Setter Property="BorderThickness" Value="0"/>
-                                        <Setter Property="Foreground" Value="#333333"/>
-                                        <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
-                                        <Setter Property="IsExpanded" Value="{Binding IsExpanded}"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="{x:Type TreeViewItem}">
-                                                    <StackPanel>
-                                                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
-                                                        <ItemsPresenter/>
-                                                    </StackPanel>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter Property="Background" Value="#E9ECEF"/>
-                                                <Setter Property="Foreground" Value="#333333"/>
-                                            </Trigger>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="#F5F5F5"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TreeView.ItemContainerStyle>
-                                <TreeView.ItemTemplate>
-                                    <HierarchicalDataTemplate ItemsSource="{Binding DisplayVariables}">
-                                        <HierarchicalDataTemplate.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="White" BorderBrush="#CCCCCC" BorderThickness="0,0,0,1" Padding="8,6">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Visibility" Value="Visible"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsVisible}" Value="False">
-                                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <Grid HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="3*" MinWidth="180"/>
-                                                            <ColumnDefinition Width="2*" MinWidth="140"/>
-                                                            <ColumnDefinition Width="2*" MinWidth="140"/>
-                                                            <ColumnDefinition Width="1*" MinWidth="80"/>
-                                                            <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                                            <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                                        </Grid.ColumnDefinitions>
-
-                                                        <!-- 变量名称列 -->
-                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Medium" Foreground="#333333"/>
-
-                                                        <!-- 合格值列 -->
-                                                        <TextBlock Grid.Column="1" Text="{Binding QualifiedValue}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#333333"/>
-
-                                                        <!-- 实测值列 -->
-                                                        <TextBlock Grid.Column="2" Text="{Binding ActualValue}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Medium" Foreground="#333333"/>
-
-                                                        <!-- 单位列 -->
-                                                        <TextBlock Grid.Column="3" Text="{Binding Unit, FallbackValue='-'}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#333333"/>
-
-                                                        <!-- 状态列 -->
-                                                        <TextBlock Grid.Column="4" Text="{Binding Status, Converter={StaticResource StatusToTextConverter}}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Status, Converter={StaticResource TestStepStatusToColorConverter}}"/>
-
-                                                        <!-- 耗时列 -->
-                                                        <TextBlock Grid.Column="5" Text="{Binding Duration, StringFormat='{}{0:F3}s'}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#333333"/>
-
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </HierarchicalDataTemplate.ItemTemplate>
-
-                                        <Border Background="#F0F0F0" BorderBrush="#CCCCCC" BorderThickness="0,0,0,2" Padding="8,6">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="3*" MinWidth="180"/>
-                                                    <ColumnDefinition Width="2*" MinWidth="140"/>
-                                                    <ColumnDefinition Width="2*" MinWidth="140"/>
-                                                    <ColumnDefinition Width="1*" MinWidth="80"/>
-                                                    <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                                    <ColumnDefinition Width="1.5*" MinWidth="100"/>
-                                                </Grid.ColumnDefinitions>
-
-                                                <!-- 项目名称列 -->
-                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                    <Border Width="10"
-                                                        Height="10"
-                                                        CornerRadius="5"
-                                                        Margin="0,0,8,0"
-                                                        Background="{Binding OverallStatus, Converter={StaticResource TestStepStatusToColorConverter}}"/>
-                                                    <TextBlock Text="{Binding Name}"
-                                                           FontSize="12.5"
-                                                           FontWeight="Bold"
-                                                           VerticalAlignment="Center"
-                                                           Foreground="#222222"/>
-                                                </StackPanel>
-
-                                                <!-- 项目耗时显示 -->
-                                                <TextBlock Grid.Column="5"
-                                                       Text="{Binding TotalDurationSeconds, StringFormat={}{0:F3}s}"
-                                                       FontSize="11.5"
-                                                       VerticalAlignment="Center"
-                                                       HorizontalAlignment="Center"
-                                                       Foreground="#555555"
-                                                       FontWeight="Medium"/>
-                                            </Grid>
-                                        </Border>
-                                    </HierarchicalDataTemplate>
-                                </TreeView.ItemTemplate>
-                            </TreeView>
+                            <TextBlock Text="累计统计" Style="{StaticResource CaptionStyle}"/>
+                            <Button x:Name="ModifyStatsButton" Grid.Column="1" Content="修改"
+                                    Style="{StaticResource SmallButtonStyle}" Click="ModifyStatsButton_Click"/>
                         </Grid>
-                    </Grid>
-                </Border>
-
-                <!-- 右侧：信息面板 -->
-                <Border Grid.Column="1" Margin="6,12,12,12" BorderBrush="#E0E0E0" BorderThickness="1" 
-                        Background="#F9FAFB" CornerRadius="4">
-                    <Grid Margin="12">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- 条码扫描区域 -->
-                        <Border Grid.Row="0" Style="{StaticResource StatCardStyle}">
+                        <UniformGrid Grid.Row="1" Columns="4" VerticalAlignment="Center" Margin="0,8,0,0">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <TextBlock Text="📷" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="条码输入" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
-                                </StackPanel>
-
-                                <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="8">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="49*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <TextBox x:Name="BarcodeText" 
-                                                   Text="" 
-                                                   FontSize="13" 
-                                                   FontWeight="Medium"
-                                                   Foreground="#666666"
-                                                   VerticalAlignment="Top"
-                                                   AcceptsReturn="False"
-                                                   TextAlignment="Left"
-                                                   ToolTip="请扫描或输入产品条码"
-                                                   TextChanged="BarcodeText_TextChanged" Grid.ColumnSpan="2"/>
-
-                                        <!--<Button Grid.Column="1" 
-                                                Content="模拟扫描" 
-                                                Style="{StaticResource SmallButtonStyle}"
-                                                Width="70"
-                                                Click="SimulateScanButton_Click"/>-->
-                                    </Grid>
+                                <TextBlock Text="总数" Style="{StaticResource MetricLabelStyle}" HorizontalAlignment="Center"/>
+                                <Border x:Name="TotalTestsBorder" Background="#F8FAFC" CornerRadius="4" Height="30" Margin="4,4">
+                                    <TextBlock x:Name="TotalTestsText" Text="0" FontSize="15" FontWeight="Bold"
+                                               Foreground="#0B5CAB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBlock Text="产品:" FontWeight="Medium" Margin="0,0,4,0" Foreground="#555555" FontSize="12"/>
-                                    <TextBlock x:Name="ProductNameText" Text="未识别" Foreground="#333333" FontSize="12"/>
-                                    <TextBlock Text=" | 批次:" FontWeight="Medium" Margin="8,0,4,0" Foreground="#555555" FontSize="12"/>
-                                    <TextBlock x:Name="BatchNumberText" Text="N/A" Foreground="#333333" FontSize="12"/>
-                                </StackPanel>
+                                <TextBox x:Name="TotalTestsEditBox" Text="0" Height="28" Margin="4,2" Visibility="Collapsed"
+                                         HorizontalContentAlignment="Center"/>
                             </StackPanel>
-                        </Border>
-
-                        <!-- 统计信息区域 -->
-                        <Border Grid.Row="1" Style="{StaticResource StatCardStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- 累计统计 -->
-                                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,10">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                        <TextBlock Text="📊" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="累计统计" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
-                                        <Button x:Name="ModifyStatsButton" 
-                                                Content="修改" 
-                                                Style="{StaticResource SmallButtonStyle}"
-                                                Width="50"
-                                                Click="ModifyStatsButton_Click"/>
-                                    </StackPanel>
-
-                                    <!-- 统计数值行 -->
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-
-                                        <!-- 第一行：总测试数 -->
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,6">
-                                            <TextBlock Text="总测试数:" FontWeight="Medium" Width="70" VerticalAlignment="Center" Foreground="#555555" FontSize="12"/>
-                                            <Border x:Name="TotalTestsBorder" 
-                                                    Background="White" 
-                                                    BorderBrush="#D1D1D1" 
-                                                    BorderThickness="1"
-                                                    CornerRadius="3"
-                                                    Width="60"
-                                                    Height="26"
-                                                    Margin="4,0,0,0">
-                                                <TextBlock x:Name="TotalTestsText" 
-                                                           Text="0" 
-                                                           FontSize="12"
-                                                           Foreground="#0078D4"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
-                                            <TextBox x:Name="TotalTestsEditBox" 
-                                                    Text="0" 
-                                                    Width="60" 
-                                                    Height="26"
-                                                    FontSize="12"
-                                                    HorizontalContentAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Margin="4,0,0,0"
-                                                    Visibility="Collapsed"/>
-                                        </StackPanel>
-
-                                        <!-- 第二行：总通过数 -->
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
-                                            <TextBlock Text="总通过数:" FontWeight="Medium" Width="70" VerticalAlignment="Center" Foreground="#555555" FontSize="12"/>
-                                            <Border x:Name="TotalPassedBorder" 
-                                                    Background="White" 
-                                                    BorderBrush="#D1D1D1" 
-                                                    BorderThickness="1"
-                                                    CornerRadius="3"
-                                                    Width="60"
-                                                    Height="26"
-                                                    Margin="4,0,0,0">
-                                                <TextBlock x:Name="TotalPassedText" 
-                                                           Text="0" 
-                                                           FontSize="12"
-                                                           Foreground="#28A745"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
-                                            <TextBox x:Name="TotalPassedEditBox" 
-                                                    Text="0" 
-                                                    Width="60" 
-                                                    Height="26"
-                                                    FontSize="12"
-                                                    HorizontalContentAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Margin="4,0,0,0"
-                                                    Visibility="Collapsed"/>
-                                        </StackPanel>
-
-                                        <!-- 第三行：总失败数 -->
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal">
-                                            <TextBlock Text="总失败数:" FontWeight="Medium" Width="70" VerticalAlignment="Center" Foreground="#555555" FontSize="12"/>
-                                            <Border x:Name="TotalFailedBorder" 
-                                                    Background="White" 
-                                                    BorderBrush="#D1D1D1" 
-                                                    BorderThickness="1"
-                                                    CornerRadius="3"
-                                                    Width="60"
-                                                    Height="26"
-                                                    Margin="4,0,0,0">
-                                                <TextBlock x:Name="TotalFailedText" 
-                                                           Text="0" 
-                                                           FontSize="12"
-                                                           Foreground="#DC3545"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
-                                            <TextBox x:Name="TotalFailedEditBox" 
-                                                    Text="0" 
-                                                    Width="60" 
-                                                    Height="26"
-                                                    FontSize="12"
-                                                    HorizontalContentAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Margin="4,0,0,0"
-                                                    Visibility="Collapsed"/>
-                                        </StackPanel>
-
-                                        <!-- 第四行：通过率 -->
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                                            <TextBlock Text="通过率:" FontWeight="Medium" Width="70" VerticalAlignment="Center" Foreground="#555555" FontSize="12"/>
-                                            <Border Background="White" 
-                                                    BorderBrush="#D1D1D1" 
-                                                    BorderThickness="1"
-                                                    CornerRadius="3"
-                                                    Width="60"
-                                                    Height="26"
-                                                    Margin="4,0,0,0">
-                                                <TextBlock x:Name="PassRateText" 
-                                                           Text="0.00%" 
-                                                           FontSize="12"
-                                                           Foreground="#17A2B8"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-
-                                <!-- 时间统计 -->
-                                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2">
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
-                                        <TextBlock Text="⏱️" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="时间统计" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="本次耗时:" FontWeight="Medium" Width="70" Foreground="#555555" FontSize="12"/>
-                                        <TextBlock x:Name="CurrentTestTimeText" Text="0.000s" FontSize="12" Foreground="#6C757D"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- 信息日志 -->
-                        <StackPanel Grid.Row="2">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="📝" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="信息日志" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Height="180">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
-                                    <TextBlock x:Name="LogTextBlock" 
-                                               TextWrapping="Wrap" 
-                                               FontFamily="Consolas, 'Cascadia Code', 'Courier New'" 
-                                               FontSize="10.5"/>
-                                </ScrollViewer>
-                            </Border>
-
-                            <DockPanel Height="100"  Margin="0 8 0 0">
-                                <Border Margin="0 20 0 20">
-                                    <Grid>
-                                        <UniformGrid Columns="5">
-                                            <Border x:Name="border1" Margin="16 0" Background="#06b025"></Border>
-                                            <Border x:Name="border2" Margin="16 0"  Background="#06b025"></Border>
-                                            <Border x:Name="border3" Margin="16 0"  Background="#06b025"></Border>
-                                            <Border x:Name="border4" Margin="16 0"  Background="#06b025"></Border>
-                                            <Border x:Name="border5" Margin="16 0"  Background="#06b025"></Border>
-                                        </UniformGrid>
-                                    </Grid>
+                            <StackPanel>
+                                <TextBlock Text="通过" Style="{StaticResource MetricLabelStyle}" HorizontalAlignment="Center"/>
+                                <Border x:Name="TotalPassedBorder" Background="#F0F9F2" CornerRadius="4" Height="30" Margin="4,4">
+                                    <TextBlock x:Name="TotalPassedText" Text="0" FontSize="15" FontWeight="Bold"
+                                               Foreground="#1E8E3E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBox x:Name="TotalPassedEditBox" Text="0" Height="28" Margin="4,2" Visibility="Collapsed"
+                                         HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="失败" Style="{StaticResource MetricLabelStyle}" HorizontalAlignment="Center"/>
+                                <Border x:Name="TotalFailedBorder" Background="#FDF2F2" CornerRadius="4" Height="30" Margin="4,4">
+                                    <TextBlock x:Name="TotalFailedText" Text="0" FontSize="15" FontWeight="Bold"
+                                               Foreground="#C62828" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBox x:Name="TotalFailedEditBox" Text="0" Height="28" Margin="4,2" Visibility="Collapsed"
+                                         HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="通过率" Style="{StaticResource MetricLabelStyle}" HorizontalAlignment="Center"/>
+                                <Border Background="#F2F7FB" CornerRadius="4" Height="30" Margin="4,4">
+                                    <TextBlock x:Name="PassRateText" Text="0.00%" FontSize="14" FontWeight="Bold"
+                                               Foreground="#0B5CAB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+                        </UniformGrid>
                     </Grid>
                 </Border>
             </Grid>
 
-            <!-- 测试进度条 -->
-            <Border Grid.Row="3" Background="#F8F9FA" BorderBrush="#E8E8E8" BorderThickness="0,1,0,0" Padding="16,12">
-                <Grid>
+            <!-- 操作栏 -->
+            <Border Grid.Row="2" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,1,0,1" Margin="0,10,0,10">
+                <Grid Margin="14,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-
-                    <!-- 进度图标 -->
-                    <TextBlock Grid.Column="0" Text="📊" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0"/>
-
-                    <!-- 进度条 -->
-                    <Border Grid.Column="1" Background="#E9ECEF" BorderBrush="#D1D1D1" BorderThickness="1" CornerRadius="6" Height="24" VerticalAlignment="Center">
-                        <Border.Effect>
-                            <DropShadowEffect ShadowDepth="1" Color="#CCCCCC" BlurRadius="3" Opacity="0.6"/>
-                        </Border.Effect>
-                        <Border x:Name="ProgressBarFill" 
-                                CornerRadius="5" 
-                                HorizontalAlignment="Left" 
-                                Width="0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#0078D4" Offset="0.0"/>
-                                    <GradientStop Color="#1E90FF" Offset="1.0"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="操作台" FontSize="13" FontWeight="Bold" Foreground="#1F2937"/>
+                        <Border Width="1" Height="18" Background="#E4E7EC" Margin="12,0"/>
+                        <TextBlock Text="条码：" Style="{StaticResource CaptionStyle}"/>
+                        <Border Background="#F8FAFC" BorderBrush="#D0D5DD" BorderThickness="1" CornerRadius="5"
+                                Width="250" Height="34" Margin="0,0,8,0">
+                            <TextBox x:Name="BarcodeText" Text="" FontSize="13" FontWeight="Medium" Foreground="#344054"
+                                     BorderThickness="0" Background="Transparent" Height="32"
+                                     ToolTip="扫描或输入产品条码" TextChanged="BarcodeText_TextChanged"/>
                         </Border>
-                    </Border>
-
-                    <!-- 进度百分比 -->
-                    <TextBlock Grid.Column="2" x:Name="ProgressPercentageText" 
-                               Text="0%" 
-                               FontSize="12" 
-                               FontWeight="SemiBold" 
-                               Foreground="#2D2D2D" 
-                               VerticalAlignment="Center" 
-                               Margin="12,0,0,0"/>
+                        <TextBlock Text="产品 " Style="{StaticResource CaptionStyle}"/>
+                        <TextBlock x:Name="ProductNameText" Text="未识别" FontSize="11.5" FontWeight="SemiBold" Foreground="#344054"/>
+                        <TextBlock Text="  批次 " Style="{StaticResource CaptionStyle}"/>
+                        <TextBlock x:Name="BatchNumberText" Text="N/A" FontSize="11.5" Foreground="#344054"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="TestSettingsButton" Content="⚙ 测试设置" Style="{StaticResource SubtleButtonStyle}" Click="TestSettingsButton_Click"/>
+                        <Button x:Name="StartTestButton" Content="▶ 启动测试" Style="{StaticResource SuccessButtonStyle}"
+                                Width="124" Height="40" Click="StartTestButton_Click"/>
+                        <Button x:Name="StopTestButton" Content="■ 停止测试" Style="{StaticResource DangerButtonStyle}"
+                                Width="124" Height="40" IsEnabled="False" Click="StopTestButton_Click" Margin="0"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- 底部状态栏 -->
-            <Border Grid.Row="4" Background="#F8F9FA" BorderBrush="#E8E8E8" BorderThickness="0,1,0,0" CornerRadius="0,0,4,4" Padding="10,6">
-                <Grid>
+            <!-- 主区域 -->
+            <Grid Grid.Row="3" Margin="14,0,14,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2.25*" MinWidth="600"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*" MinWidth="360"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 测试步骤 -->
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44"/>
+                            <RowDefinition Height="34"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="14,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="测试步骤" Style="{StaticResource CardTitleStyle}"/>
+                                <TextBlock x:Name="TestTreeSummaryText" Text="0 个项目 / 0 个步骤"
+                                           Style="{StaticResource CaptionStyle}" Margin="10,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="4" Background="#1E8E3E" Margin="0,0,5,0"/>
+                                <TextBlock Text="通过" Style="{StaticResource CaptionStyle}" Margin="0,0,12,0"/>
+                                <Border Width="7" Height="7" CornerRadius="4" Background="#C62828" Margin="0,0,5,0"/>
+                                <TextBlock Text="失败" Style="{StaticResource CaptionStyle}" Margin="0,0,12,0"/>
+                                <Border Width="7" Height="7" CornerRadius="4" Background="#98A2B3" Margin="0,0,5,0"/>
+                                <TextBlock Text="待执行" Style="{StaticResource CaptionStyle}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="#E4E7EC" BorderThickness="0,1,0,1">
+                            <Grid Margin="14,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2.4*" MinWidth="150"/>
+                                    <ColumnDefinition Width="2*" MinWidth="120"/>
+                                    <ColumnDefinition Width="1.8*" MinWidth="110"/>
+                                    <ColumnDefinition Width="0.8*" MinWidth="55"/>
+                                    <ColumnDefinition Width="1.1*" MinWidth="80"/>
+                                    <ColumnDefinition Width="0.9*" MinWidth="72"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="变量名称" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+                                <TextBlock Grid.Column="1" Text="判断条件" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+                                <TextBlock Grid.Column="2" Text="实测值" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+                                <TextBlock Grid.Column="3" Text="单位" FontSize="11" FontWeight="SemiBold" Foreground="#667085" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="结果" FontSize="11" FontWeight="SemiBold" Foreground="#667085" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="耗时" FontSize="11" FontWeight="SemiBold" Foreground="#667085" HorizontalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <TreeView x:Name="TestStepsTreeView" Grid.Row="2" ItemsSource="{Binding TestProjects}"
+                                  BorderThickness="0" Background="Transparent" Padding="6,4"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <TreeView.ItemContainerStyle>
+                                <Style TargetType="{x:Type TreeViewItem}">
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="Foreground" Value="#1F2937"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                    <Setter Property="IsExpanded" Value="{Binding IsExpanded}"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type TreeViewItem}">
+                                                <StackPanel>
+                                                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Stretch"/>
+                                                    <ItemsPresenter/>
+                                                </StackPanel>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#F2F7FB"/>
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#FAFBFC"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TreeView.ItemContainerStyle>
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding DisplayVariables}">
+                                    <HierarchicalDataTemplate.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#F0F2F5" BorderThickness="0,0,0,1" Padding="14,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2.4*" MinWidth="150"/>
+                                                        <ColumnDefinition Width="2*" MinWidth="120"/>
+                                                        <ColumnDefinition Width="1.8*" MinWidth="110"/>
+                                                        <ColumnDefinition Width="0.8*" MinWidth="55"/>
+                                                        <ColumnDefinition Width="1.1*" MinWidth="80"/>
+                                                        <ColumnDefinition Width="0.9*" MinWidth="72"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="Medium" Foreground="#1F2937"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding JudgeText}" FontSize="11.5" Foreground="#475467"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding ActualValue}" FontSize="11.5" Foreground="#1F2937"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding Unit, FallbackValue='-'}" FontSize="11.5" Foreground="#667085" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Status, Converter={StaticResource StatusToTextConverter}}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                               Foreground="{Binding Status, Converter={StaticResource TestStepStatusToColorConverter}}"/>
+                                                    <TextBlock Grid.Column="5" Text="{Binding Duration, StringFormat='{}{0:F3}s'}" FontSize="11" Foreground="#667085" HorizontalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </HierarchicalDataTemplate.ItemTemplate>
+
+                                    <Border BorderBrush="#E4E7EC" BorderThickness="0,0,0,1" Background="#FBFCFD" Padding="14,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2.4*" MinWidth="150"/>
+                                                <ColumnDefinition Width="2*" MinWidth="120"/>
+                                                <ColumnDefinition Width="1.8*" MinWidth="110"/>
+                                                <ColumnDefinition Width="0.8*" MinWidth="55"/>
+                                                <ColumnDefinition Width="1.1*" MinWidth="80"/>
+                                                <ColumnDefinition Width="0.9*" MinWidth="72"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="8" Height="8" CornerRadius="4" Margin="0,0,8,0"
+                                                        Background="{Binding OverallStatus, Converter={StaticResource TestStepStatusToColorConverter}}"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold" Foreground="#111827"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="5" Text="{Binding TotalDurationSeconds, StringFormat={}{0:F3}s}"
+                                                       FontSize="11" Foreground="#667085" HorizontalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+
+                        <StackPanel x:Name="EmptyTreeHint" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    IsHitTestVisible="False">
+                            <TextBlock Text="尚未加载测试用例" FontSize="15" FontWeight="SemiBold" Foreground="#98A2B3" HorizontalAlignment="Center"/>
+                            <TextBlock Text="点击顶部「选择用例」后，这里会按项目展开变量和判断结果" FontSize="11.5"
+                                       Foreground="#98A2B3" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 右侧信息 -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 产品信息 -->
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="12,10">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="产品信息" Style="{StaticResource CardTitleStyle}"/>
+                                <TextBlock Grid.Column="1" Text="扫码后自动识别" Style="{StaticResource CaptionStyle}" FontSize="10.5"/>
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="条码" Style="{StaticResource MetricLabelStyle}"/>
+                                    <TextBlock x:Name="ProductBarcodeText" Text="等待扫码" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="#111827" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="状态" Style="{StaticResource MetricLabelStyle}" HorizontalAlignment="Right"/>
+                                    <Border Background="#F2F4F7" CornerRadius="8" Padding="8,2" Margin="0,3,0,0">
+                                        <TextBlock x:Name="BarcodeStateText" Text="未扫码" FontSize="10.5" Foreground="#667085"/>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 治具状态 -->
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12,10">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="治具控制" Style="{StaticResource CardTitleStyle}"/>
+                                    <Border x:Name="FixtureStateBadge" Grid.Column="1" Style="{StaticResource BadgeStyle}"
+                                            Background="#F2F4F7" Margin="8,0,0,0">
+                                        <TextBlock x:Name="FixtureStateText" Text="空闲" FontSize="10.5" Foreground="#475467"/>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Border x:Name="FixtureConnectionDot" Width="7" Height="7" CornerRadius="4"
+                                            Background="#98A2B3" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="FixtureConnectionText" Text="未连接" Style="{StaticResource CaptionStyle}" FontSize="10.5"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <UniformGrid Columns="4" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border x:Name="Btn1Dot" Width="7" Height="7" CornerRadius="4" Background="#D0D5DD" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="Btn1Text" Text="按钮1" FontSize="10.5" Foreground="#667085"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Btn1StateText" Text="松开" FontSize="10" Foreground="#98A2B3" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border x:Name="Btn2Dot" Width="7" Height="7" CornerRadius="4" Background="#D0D5DD" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="Btn2Text" Text="按钮2" FontSize="10.5" Foreground="#667085"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Btn2StateText" Text="松开" FontSize="10" Foreground="#98A2B3" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border x:Name="FixtureDownDot" Width="7" Height="7" CornerRadius="4" Background="#D0D5DD" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="FixtureDownText" Text="到位" FontSize="10.5" Foreground="#667085"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="FixtureDownStateText" Text="未到位" FontSize="10" Foreground="#98A2B3" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border x:Name="EmergencyDot" Width="7" Height="7" CornerRadius="4" Background="#1E8E3E" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="EmergencyText" Text="急停" FontSize="10.5" Foreground="#667085"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="EmergencyStateText" Text="正常" FontSize="10" Foreground="#1E8E3E" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock x:Name="FixtureHintText" Text="工装模式：按钮1+2 同时按下触发扫码"
+                                       Style="{StaticResource CaptionStyle}" FontSize="10.5" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 最近日志 -->
+                    <Border Grid.Row="4" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="40"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="36"/>
+                            </Grid.RowDefinitions>
+                            <Grid Margin="12,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="最近日志" Style="{StaticResource CardTitleStyle}"/>
+                                    <TextBlock Text="仅显示最近 7 条" Style="{StaticResource CaptionStyle}" FontSize="10.5" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="完整日志 ↗" Style="{StaticResource SmallButtonStyle}"
+                                        Click="OpenLogWindow_Click"/>
+                            </Grid>
+                            <ListBox x:Name="RecentLogList" Grid.Row="1" ItemsSource="{Binding RecentLogs}"
+                                     BorderThickness="0" Background="Transparent" Padding="6,0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="6,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="3"/>
+                                                <ColumnDefinition Width="64"/>
+                                                <ColumnDefinition Width="34"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{Binding Color}" CornerRadius="2"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TimeText}" FontFamily="Consolas" FontSize="9.5"
+                                                       Foreground="#98A2B3" VerticalAlignment="Top" Margin="6,2,0,0"/>
+                                            <Border Grid.Column="2" Background="{Binding Background}" CornerRadius="3"
+                                                    Height="18" VerticalAlignment="Top" Margin="0,1,4,0">
+                                                <TextBlock Text="{Binding CategoryText}" FontSize="9" Foreground="{Binding Color}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="10.5" Foreground="#344054"
+                                                       TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <Border Grid.Row="2" Background="#F8FAFC" BorderBrush="#E4E7EC" BorderThickness="0,1,0,0" CornerRadius="0,0,8,8">
+                                <Grid Margin="12,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LogSummaryText" Text="等待测试" Style="{StaticResource CaptionStyle}" FontSize="10.5"/>
+                                    <Button Grid.Column="1" Content="导出当前日志" Style="{StaticResource SmallButtonStyle}"
+                                            Click="ExportLogButton_Click"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- 底部状态 -->
+            <Border Grid.Row="4" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,1,0,0" CornerRadius="0,0,9,9">
+                <Grid Margin="14,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="7" Height="7" CornerRadius="4" Background="#0B5CAB" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="StatusMessageText" Text="系统就绪" FontSize="11" Foreground="#475467"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBlock x:Name="CurrentTimeText" Text="00:00:00" FontSize="11" Foreground="#667085" Margin="0,0,14,0"/>
+                        <TextBlock Text="SIAT · FCT" FontSize="10.5" Foreground="#98A2B3"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-                    <!-- 状态信息 -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="🔵" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="状态:" FontWeight="Medium" Margin="0,0,4,0" Foreground="#555555" FontSize="11.5"/>
-                        <TextBlock x:Name="StatusMessageText" Text="系统就绪" Foreground="#333333" FontSize="11.5"/>
-                        <TextBlock Text=" | 👤" FontSize="11" Margin="8,0,4,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="当前用户:" FontWeight="Medium" Margin="0,0,4,0" Foreground="#555555" FontSize="11.5"/>
-                        <TextBlock x:Name="CurrentUserText" Text="未登录" Foreground="#333333" FontSize="11.5"/>
+            <!-- 测试运行实时提示：右下角大号动态指示 -->
+            <Border x:Name="RunningIndicator" Grid.RowSpan="5" Width="312" Height="98"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,22,44"
+                    CornerRadius="14" BorderBrush="#80FFFFFF" BorderThickness="1"
+                    Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="100"
+                    ToolTip="测试正在运行，设备动作中">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#047857" Offset="0"/>
+                        <GradientStop Color="#10B981" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.Effect>
+                    <DropShadowEffect Color="#07130D" BlurRadius="28" ShadowDepth="0" Opacity="0.38"/>
+                </Border.Effect>
+
+                <Grid Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="64"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Width="58" Height="58" VerticalAlignment="Center">
+                        <Ellipse x:Name="PulseRing" Width="54" Height="54" Stroke="#B7F7D8" StrokeThickness="2" Opacity="0"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <ScaleTransform x:Name="PulseScale" ScaleX="1" ScaleY="1"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Width="52" Height="52" Fill="#F0FDF4" Stroke="#FFFFFF" StrokeThickness="1"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                    Height="36" Margin="0,0,0,9">
+                            <Border x:Name="Bar1" Width="4" Height="18" CornerRadius="2" Background="#059669" Margin="2,0"
+                                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform><ScaleTransform x:Name="Bar1Scale" ScaleY="1"/></Border.RenderTransform>
+                            </Border>
+                            <Border x:Name="Bar2" Width="4" Height="27" CornerRadius="2" Background="#059669" Margin="2,0"
+                                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform><ScaleTransform x:Name="Bar2Scale" ScaleY="1"/></Border.RenderTransform>
+                            </Border>
+                            <Border x:Name="Bar3" Width="4" Height="34" CornerRadius="2" Background="#059669" Margin="2,0"
+                                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform><ScaleTransform x:Name="Bar3Scale" ScaleY="1"/></Border.RenderTransform>
+                            </Border>
+                            <Border x:Name="Bar4" Width="4" Height="27" CornerRadius="2" Background="#059669" Margin="2,0"
+                                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform><ScaleTransform x:Name="Bar4Scale" ScaleY="1"/></Border.RenderTransform>
+                            </Border>
+                            <Border x:Name="Bar5" Width="4" Height="18" CornerRadius="2" Background="#059669" Margin="2,0"
+                                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform><ScaleTransform x:Name="Bar5Scale" ScaleY="1"/></Border.RenderTransform>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0">
+                        <TextBlock Text="测试正在运行" FontSize="19" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="设备正在执行动作，请勿触碰治具" FontSize="11.5" Foreground="#D1FAE5" Margin="0,3,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                            <Ellipse Width="7" Height="7" Fill="#FDE047" Margin="0,0,6,0"/>
+                            <TextBlock Text="实时监控中" FontSize="10.5" Foreground="#ECFDF5"/>
+                        </StackPanel>
                     </StackPanel>
 
-                    <!-- 版本和时间 -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="CurrentTimeText" Text="00:00:00" FontSize="11.5" Foreground="#666666" Margin="0,0,10,0"/>
-                        <TextBlock Text="v1.0.0" FontSize="11.5" Foreground="#888888"/>
-                    </StackPanel>
+                    <Border Grid.Column="2" Background="#33FFFFFF" CornerRadius="8" Padding="9,4" VerticalAlignment="Top" Margin="0,14,0,0">
+                        <TextBlock Text="RUN" FontSize="11" FontWeight="Bold" Foreground="#FDE047"/>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>

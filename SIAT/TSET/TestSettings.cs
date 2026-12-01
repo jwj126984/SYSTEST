@@ -83,6 +83,26 @@ namespace SIAT.TSET
         /// 治具卡通讯波特率
         /// </summary>
         public int ToolingJigBaudRate { get; set; } = 38400;
+
+        /// <summary>
+        /// 某个步骤失败后是否继续执行后面的步骤
+        /// </summary>
+        public bool ContinueOnFailure { get; set; } = true;
+
+        /// <summary>
+        /// 测试结束是否自动生成报告
+        /// </summary>
+        public bool AutoGenerateReport { get; set; } = true;
+
+        /// <summary>
+        /// 测试结束是否自动保存运行日志
+        /// </summary>
+        public bool AutoSaveLog { get; set; } = true;
+
+        /// <summary>
+        /// 测试结束是否弹出 PASS/FAIL 结果
+        /// </summary>
+        public bool ShowResultDialog { get; set; } = true;
         
         /// <summary>
         /// 加载测试设置

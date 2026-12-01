@@ -51,7 +51,7 @@ namespace SIAT.TSET
         public ObservableCollection<TestStepConfig> Steps { get; set; } = new ObservableCollection<TestStepConfig>();
         public ObservableCollection<TestVariable> Variables { get; set; } = new ObservableCollection<TestVariable>();
         /// <summary>
-        /// 显示变量集合：仅包含"变量显示"步骤所绑定变量的当前信息（名称/合格值/实际值/单位/状态/耗时）。
+        /// 显示变量集合：仅包含"变量显示"步骤所绑定变量的当前信息（名称/判断条件/实际值/单位/状态/耗时）。
         /// 只有用户在测试项中添加了"变量显示"步骤并绑定变量时，对应变量才会出现在此处。
         /// </summary>
         public ObservableCollection<TestVariable> DisplayVariables { get; set; } = new ObservableCollection<TestVariable>();
@@ -97,7 +97,6 @@ namespace SIAT.TSET
                     Name = step.Name,
                     Description = step.Description,
                     Order = step.Order,
-                    IsVisible = step.IsVisible,
                     DeviceName = step.DeviceName,
                     ProtocolContent = step.ProtocolContent,
                     ProtocolType = step.ProtocolType,
@@ -112,11 +111,8 @@ namespace SIAT.TSET
                             Name = v.Name,
                             Type = v.Type,
                             Value = v.Value,
-                            IsVisible = v.IsVisible,
                             Description = v.Description,
-                            QualifiedValue = v.QualifiedValue,
                             Unit = v.Unit,
-                            IsRange = v.IsRange,
                             ActualValue = v.ActualValue,
                             Status = v.Status,
                             TestTime = v.TestTime,
@@ -137,8 +133,6 @@ namespace SIAT.TSET
                     if (binding?.SelectedVariable != null)
                     {
                         var pv = binding.SelectedVariable;
-                        // 从项目变量集合中查找同名变量，获取完整的变量定义（合格值、单位等）
-                        // 项目变量集合中的 QualifiedValue/Unit 由 TestCaseProject 配置覆盖，更准确
                         var projectVar = projectConfig.Variables.FirstOrDefault(v =>
                             string.Equals(v.Name, pv.VariableName, StringComparison.OrdinalIgnoreCase));
 
@@ -147,11 +141,13 @@ namespace SIAT.TSET
                             Name = pv.VariableName,
                             Type = projectVar?.Type ?? pv.VariableType,
                             Value = stepCopy.ActualValue,
-                            IsVisible = projectVar?.IsVisible ?? true,
                             Description = projectVar?.Description ?? pv.Description,
-                            QualifiedValue = projectVar?.QualifiedValue ?? pv.QualifiedValue,
+                            JudgeText = VariableDisplayParams.Describe(
+                                GetStepParam(stepCopy, VariableDisplayParams.Mode),
+                                GetStepParam(stepCopy, VariableDisplayParams.Expected),
+                                GetStepParam(stepCopy, VariableDisplayParams.Min),
+                                GetStepParam(stepCopy, VariableDisplayParams.Max)),
                             Unit = projectVar?.Unit ?? pv.Unit,
-                            IsRange = projectVar?.IsRange ?? false,
                             ActualValue = stepCopy.ActualValue,
                             Status = stepCopy.Status,
                             Duration = stepCopy.Duration
@@ -169,9 +165,7 @@ namespace SIAT.TSET
                     Name = variable.Name,
                     Type = variable.Type,
                     Value = variable.Value,
-                    IsVisible = variable.IsVisible,
                     Description = variable.Description,
-                    QualifiedValue = variable.QualifiedValue,
                     Unit = variable.Unit,
                     ActualValue = variable.ActualValue,
                     Status = variable.Status,
@@ -180,6 +174,17 @@ namespace SIAT.TSET
                 };
                 Variables.Add(variableCopy);
             }
+        }
+
+        /// <summary>从步骤输入绑定里取判断参数：直接填值或绑定的变量值</summary>
+        private static string GetStepParam(TestStepConfig step, string name)
+        {
+            var binding = step.InputBindings?.FirstOrDefault(b =>
+                string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (binding == null) return string.Empty;
+            return binding.ValueType == BindingValueType.DirectValue
+                ? binding.DirectValue ?? string.Empty
+                : binding.SelectedVariable?.Value ?? string.Empty;
         }
 
         /// <summary>
@@ -201,9 +206,11 @@ namespace SIAT.TSET
             {
                 OverallStatus = TestStepStatus.Failed;
             }
-            else if (Steps.All(s => s.Status == TestStepStatus.Passed))
+            else if (Steps.All(s => s.Status == TestStepStatus.Passed || s.Status == TestStepStatus.Skipped))
             {
-                OverallStatus = TestStepStatus.Passed;
+                OverallStatus = Steps.Any(s => s.Status == TestStepStatus.Passed)
+                    ? TestStepStatus.Passed
+                    : TestStepStatus.Skipped;
             }
             else if (Steps.All(s => s.Status == TestStepStatus.Pending))
             {

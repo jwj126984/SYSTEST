@@ -78,15 +78,6 @@ namespace SIAT
         private ProjectConfig? _selectedProject;
         private string _projectSearchText = string.Empty;
         private bool _isModified = false;
-        
-        // 合格值判断相关属性
-        private ObservableCollection<ProjectVariable> _selectedTestCaseProjectVariables = new ObservableCollection<ProjectVariable>();
-        private ProjectVariable? _selectedVariable;
-        private bool _isSingleValue = true;
-        private bool _isRange = false;
-        private string _singleValue = string.Empty;
-        private string _rangeStart = string.Empty;
-        private string _rangeEnd = string.Empty;
 
         public TestCaseConfig TestCaseConfig
         {
@@ -128,49 +119,6 @@ namespace SIAT
         {
             get { return _isModified; }
             set { _isModified = value; OnPropertyChanged(nameof(IsModified)); UpdateTitle(); }
-        }
-
-        // 合格值判断相关属性
-        public ObservableCollection<ProjectVariable> SelectedTestCaseProjectVariables
-        {
-            get { return _selectedTestCaseProjectVariables; }
-            set { _selectedTestCaseProjectVariables = value; OnPropertyChanged(nameof(SelectedTestCaseProjectVariables)); }
-        }
-
-        public ProjectVariable? SelectedVariable
-        {
-            get { return _selectedVariable; }
-            set { _selectedVariable = value; OnPropertyChanged(nameof(SelectedVariable)); UpdateInputControlsVisibility(); }
-        }
-
-        public bool IsSingleValue
-        {
-            get { return _isSingleValue; }
-            set { _isSingleValue = value; OnPropertyChanged(nameof(IsSingleValue)); }
-        }
-
-        public bool IsRange
-        {
-            get { return _isRange; }
-            set { _isRange = value; OnPropertyChanged(nameof(IsRange)); }
-        }
-
-        public string SingleValue
-        {
-            get { return _singleValue; }
-            set { _singleValue = value; OnPropertyChanged(nameof(SingleValue)); }
-        }
-
-        public string RangeStart
-        {
-            get { return _rangeStart; }
-            set { _rangeStart = value; OnPropertyChanged(nameof(RangeStart)); }
-        }
-
-        public string RangeEnd
-        {
-            get { return _rangeEnd; }
-            set { _rangeEnd = value; OnPropertyChanged(nameof(RangeEnd)); }
         }
 
         public TestCaseEditWindow(string testCasePath)
@@ -634,7 +582,7 @@ namespace SIAT
                 Directory.CreateDirectory(projectConfig.ProjectPath);
             }
 
-            var editWindow = new ProjectEditWindow(projectConfig, projectConfig.ProjectPath)
+            var editWindow = new ProjectEditorWindow(projectConfig, projectConfig.ProjectPath)
             {
                 Owner = this
             };
@@ -709,268 +657,10 @@ namespace SIAT
             if (TestCaseProjectList.SelectedItem is TestCaseProjectItem projectItem)
             {
                 SelectedTestCaseProject = projectItem;
-                LoadProjectVariables(projectItem);
             }
             else
             {
                 SelectedTestCaseProject = null;
-                SelectedTestCaseProjectVariables.Clear();
-                SelectedVariable = null;
-            }
-        }
-
-        /// <summary>
-        /// 加载项目的变量列表
-        /// </summary>
-        private void LoadProjectVariables(TestCaseProjectItem projectItem)
-        {
-            SelectedTestCaseProjectVariables.Clear();
-            SelectedVariable = null;
-
-            try
-            {
-                // 首先尝试从TestCaseProject的Variables属性中加载变量
-                if (projectItem.Project.Variables != null && projectItem.Project.Variables.Count > 0)
-                {
-                    foreach (var variable in projectItem.Project.Variables)
-                    {
-                        SelectedTestCaseProjectVariables.Add(variable);
-                    }
-                }
-                else
-                {
-                    // 如果TestCaseProject中没有变量，尝试从项目文件中加载
-                    string projectPath = projectItem.ProjectPath;
-                    string projectName = projectItem.Name;
-
-                    // 构建变量文件的路径
-                    string variablesFilePath = System.IO.Path.Combine(projectPath, $"{projectName}_Variables.xml");
-
-                    // 检查变量文件是否存在
-                    if (System.IO.File.Exists(variablesFilePath))
-                    {
-                        // 从XML文件中加载变量
-                        var loadedVariables = XmlHelper.DeserializeFromFile<List<ProjectVariable>>(variablesFilePath);
-                        if (loadedVariables != null && loadedVariables.Count > 0)
-                        {
-                            // 将加载的变量添加到TestCaseProject的Variables属性中
-                            projectItem.Project.Variables = loadedVariables;
-                            
-                            // 将变量添加到SelectedTestCaseProjectVariables集合中
-                            foreach (var variable in loadedVariables)
-                            {
-                                SelectedTestCaseProjectVariables.Add(variable);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // 如果变量文件不存在，显示空列表
-                        StatusText.Text = $"项目 '{projectName}' 没有变量文件";
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                // 处理加载变量时的异常
-                StatusText.Text = $"加载变量失败: {ex.Message}";
-                System.Diagnostics.Debug.WriteLine($"加载变量失败: {ex.Message}");
-            }
-
-            // 默认选中第一个变量
-            if (SelectedTestCaseProjectVariables.Count > 0)
-            {
-                SelectedVariable = SelectedTestCaseProjectVariables[0];
-            }
-        }
-
-        /// <summary>
-        /// 根据变量类型更新输入控件的可见性
-        /// </summary>
-        private void UpdateInputControlsVisibility()
-        {
-            if (SelectedVariable == null) return;
-
-            // 重置所有输入控件的可见性
-            SingleValueTextBox.Visibility = Visibility.Collapsed;
-            SingleValueNumericTextBox.Visibility = Visibility.Collapsed;
-            SingleValueBoolComboBox.Visibility = Visibility.Collapsed;
-            RangeStartTextBox.Visibility = Visibility.Collapsed;
-            RangeStartNumericTextBox.Visibility = Visibility.Collapsed;
-            RangeEndTextBox.Visibility = Visibility.Collapsed;
-            RangeEndNumericTextBox.Visibility = Visibility.Collapsed;
-
-            switch (SelectedVariable.VariableType)
-            {
-                case "Int":
-                case "Double":
-                    // 数值类型，显示数值输入框
-                    SingleValueNumericTextBox.Visibility = Visibility.Visible;
-                    RangeStartNumericTextBox.Visibility = Visibility.Visible;
-                    RangeEndNumericTextBox.Visibility = Visibility.Visible;
-                    break;
-                case "Bool":
-                    // 布尔类型，显示下拉框
-                    SingleValueBoolComboBox.Visibility = Visibility.Visible;
-                    // 范围不支持布尔类型
-                    RangeStartTextBox.Visibility = Visibility.Collapsed;
-                    RangeEndTextBox.Visibility = Visibility.Collapsed;
-                    break;
-                default:
-                    // 默认使用文本输入框
-                    SingleValueTextBox.Visibility = Visibility.Visible;
-                    RangeStartTextBox.Visibility = Visibility.Visible;
-                    RangeEndTextBox.Visibility = Visibility.Visible;
-                    break;
-            }
-
-            // 初始化合格值设置
-            IsSingleValue = !SelectedVariable.IsRange;
-            IsRange = SelectedVariable.IsRange;
-            SingleValue = string.Empty;
-            RangeStart = string.Empty;
-            RangeEnd = string.Empty;
-
-            if (SelectedVariable.IsRange)
-            {
-                // 解析范围值
-                if (!string.IsNullOrEmpty(SelectedVariable.QualifiedValue))
-                {
-                    string[] rangeValues = SelectedVariable.QualifiedValue.Split('-');
-                    if (rangeValues.Length == 2)
-                    {
-                        RangeStart = rangeValues[0].Trim();
-                        RangeEnd = rangeValues[1].Trim();
-                    }
-                }
-            }
-            else
-            {
-                SingleValue = SelectedVariable.QualifiedValue ?? string.Empty;
-            }
-
-            // 初始化布尔类型ComboBox的选中项
-            if (SelectedVariable.VariableType == "Bool")
-            {
-                SingleValueBoolComboBox.SelectedIndex = (SingleValue?.Equals("True", StringComparison.OrdinalIgnoreCase) == true) ? 0 : 1;
-            }
-        }
-
-        /// <summary>
-        /// 数值输入验证
-        /// </summary>
-        private void Numeric_PreviewTextInput(object sender, TextCompositionEventArgs e)
-        {
-            // 允许输入数字和小数点
-            bool isDigit = char.IsDigit(e.Text[0]);
-            bool isDecimalPoint = e.Text == ".";
-            bool canAddDecimal = false;
-
-            // 检查是否已经有小数点
-            if (isDecimalPoint)
-            {
-                TextBox? textBox = sender as TextBox;
-                canAddDecimal = textBox != null && !textBox.Text.Contains(".");
-            }
-
-            // 允许输入数字或小数点（如果还没有的话）
-            e.Handled = !(isDigit || (isDecimalPoint && canAddDecimal));
-        }
-
-        private void SingleValue_Checked(object sender, RoutedEventArgs e)
-        {
-            IsSingleValue = true;
-            IsRange = false;
-        }
-
-        private void Range_Checked(object sender, RoutedEventArgs e)
-        {
-            IsRange = true;
-            IsSingleValue = false;
-        }
-
-        private void VariableList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (VariableList.SelectedItem is ProjectVariable variable)
-            {
-                SelectedVariable = variable;
-            }
-        }
-
-        private void SaveQualifiedValueButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (SelectedVariable == null || SelectedTestCaseProject == null) return;
-
-            // 更新合格值
-            if (IsSingleValue)
-            {
-                SelectedVariable.IsRange = false;
-
-                // 根据当前显示的输入控件获取值
-                if (SingleValueTextBox.Visibility == Visibility.Visible)
-                {
-                    SingleValue = SingleValueTextBox.Text;
-                }
-                else if (SingleValueNumericTextBox.Visibility == Visibility.Visible)
-                {
-                    SingleValue = SingleValueNumericTextBox.Text;
-                }
-                else if (SingleValueBoolComboBox.Visibility == Visibility.Visible)
-                {
-                    SingleValue = SingleValueBoolComboBox.SelectedItem?.ToString() ?? "False";
-                }
-
-                SelectedVariable.QualifiedValue = SingleValue;
-            }
-            else
-            {
-                SelectedVariable.IsRange = true;
-
-                // 根据当前显示的输入控件获取范围值
-                if (RangeStartTextBox.Visibility == Visibility.Visible)
-                {
-                    RangeStart = RangeStartTextBox.Text;
-                    RangeEnd = RangeEndTextBox.Text;
-                }
-                else if (RangeStartNumericTextBox.Visibility == Visibility.Visible)
-                {
-                    RangeStart = RangeStartNumericTextBox.Text;
-                    RangeEnd = RangeEndNumericTextBox.Text;
-                }
-
-                SelectedVariable.QualifiedValue = $"{RangeStart} - {RangeEnd}";
-            }
-
-            // 保存变量到项目文件
-            SaveVariablesToProjectFile();
-
-            // 通知变量列表更新
-            OnPropertyChanged(nameof(SelectedTestCaseProjectVariables));
-            StatusText.Text = $"已更新并保存变量 '{SelectedVariable.VariableName}' 的合格值设置";
-            IsModified = true;
-        }
-
-        /// <summary>
-        /// 保存变量到TestCaseProject的Variables属性中
-        /// </summary>
-        private void SaveVariablesToProjectFile()
-        {
-            if (SelectedTestCaseProject == null || SelectedTestCaseProjectVariables.Count == 0)
-                return;
-
-            try
-            {
-                // 将变量保存到TestCaseProject的Variables属性中
-                SelectedTestCaseProject.Project.Variables = SelectedTestCaseProjectVariables.ToList();
-
-                // 更新状态文本
-                StatusText.Text = $"已保存变量到测试项: {SelectedTestCaseProject.Name}";
-            }
-            catch (Exception ex)
-            {
-                // 处理保存变量时的异常
-                StatusText.Text = $"保存变量失败: {ex.Message}";
-                System.Diagnostics.Debug.WriteLine($"保存变量失败: {ex.Message}");
             }
         }
 
@@ -1063,9 +753,29 @@ namespace SIAT
             }
         }
 
-        private void UpdateProjectIndexes()
+        /// <summary>
+        /// 批量改参数：整条用例所有测项的变量拉到一张表里改
+        /// </summary>
+        private void BatchParamButton_Click(object sender, RoutedEventArgs e)
         {
-            for (int i = 0; i < TestCaseProjects.Count; i++)
+            var projects = TestCaseProjects?.Select(i => i.Project).ToList() ?? new List<TestCaseProject>();
+            if (!projects.Any(p => p.Variables != null && p.Variables.Count > 0))
+            {
+                MessageBox.Show("这条用例里还没有读到变量。\n请先点“保存”再重新打开用例，或直接到对应测项里编辑变量。",
+                    "没有可改的变量", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var window = new BatchParamWindow(projects) { Owner = this };
+            if (window.ShowDialog() == true)
+            {
+                IsModified = true;
+                StatusText.Text = $"批量参数已更新：{projects.Count} 个测项（请保存用例）";
+            }
+        }
+
+        private void UpdateProjectIndexes()
+        {            for (int i = 0; i < TestCaseProjects.Count; i++)
             {
                 TestCaseProjects[i].Index = i + 1;
                 TestCaseProjects[i].Project.Order = i + 1;

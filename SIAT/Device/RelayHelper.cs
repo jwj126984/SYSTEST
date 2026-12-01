@@ -242,6 +242,303 @@ namespace SIAT.Devices
 
         
 
+        #region 治具板扩展：电阻卡(0x02)/模拟卡(0x03)/数字卡(0x04)
+
+        /// <summary>
+        /// 设置模拟电阻（电阻卡 从站0x02，通道1-3 对应电池温度模拟）
+        /// 协议: Modbus功能码10(写多个寄存器)，通道1/2→0x0200，3/4→0x0202，5/6→0x0204，7/8→0x0206
+        /// 写入值 = 参数值 / 50，双字拆分(高字在前)
+        /// </summary>
+        [StepDefinition("设置模拟电阻", Description = "设置电阻模拟卡通道阻值(电池温度模拟)", StepType = StepType.SendAndReceive)]
+        [InputBinding("Channel", "通道号(1-8)")]
+        [InputBinding("Value", "电阻参数值(与FCT一致,25℃=100,45℃=44,85℃=11)")]
+        [OutputBinding("Result", "设置结果")]
+        public async Task<TestStepResult> 设置模拟电阻Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("设置模拟电阻", "设备未连接");
+
+            try
+            {
+                int channel = int.Parse(GetInputValue("Channel", "1"));
+                int value = int.Parse(GetInputValue("Value", "100"));
+
+                ushort startAddress = channel switch
+                {
+                    1 or 2 => 0x0200,
+                    3 or 4 => 0x0202,
+                    5 or 6 => 0x0204,
+                    7 or 8 => 0x0206,
+                    _ => throw new ArgumentOutOfRangeException(nameof(channel), "通道号必须为1-8")
+                };
+
+                uint raw = (uint)(value / 50);
+                ushort high = (ushort)(raw >> 16);
+                ushort low = (ushort)(raw & 0xFFFF);
+
+                byte[] frame = BuildWriteMultipleRegistersFrame(0x02, startAddress, new[] { high, low });
+                byte[] response = await SendFrameAsync(frame);
+                bool success = VerifyMultiRegistersResponse(response, frame);
+                SetOutputValue("Result", success ? "成功" : "失败");
+                return success
+                    ? OkResult("设置模拟电阻", $"通道{channel} 参数{value}")
+                    : FailResult("设置模拟电阻", "设置失败");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("设置模拟电阻", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 读取模拟电阻当前设定值（电阻卡 从站0x02，功能码03）
+        /// </summary>
+        [StepDefinition("读取模拟电阻", Description = "读取电阻模拟卡通道的原始设定值", StepType = StepType.ReadOnly)]
+        [InputBinding("Channel", "通道号(1-8)")]
+        [OutputBinding("RawValue", "原始设定值")]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 读取模拟电阻Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("读取模拟电阻", "设备未连接");
+
+            try
+            {
+                int channel = int.Parse(GetInputValue("Channel", "1"));
+                ushort startAddress = channel switch
+                {
+                    1 or 2 => 0x0200,
+                    3 or 4 => 0x0202,
+                    5 or 6 => 0x0204,
+                    7 or 8 => 0x0206,
+                    _ => throw new ArgumentOutOfRangeException(nameof(channel), "通道号必须为1-8")
+                };
+
+                byte[] frame = BuildReadHoldingRegistersFrame(0x02, startAddress, 2);
+                byte[] response = await SendFrameAsync(frame);
+                ushort[] values = ParseRegistersFromResponse(response, 2);
+                if (values == null)
+                    return FailResult("读取模拟电阻", "返回数据无效");
+
+                uint raw = ((uint)values[0] << 16) | values[1];
+                SetOutputValue("RawValue", raw.ToString());
+                SetOutputValue("Result", "成功");
+                return OkResult("读取模拟电阻", $"通道{channel} 原始值{raw}");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("读取模拟电阻", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 读取0-30V模拟量输入（模拟卡 从站0x03）
+        /// 通道1=0x0318(内总压) 通道2=0x0319(外总压) 通道3=0x031A 通道4=0x031B
+        /// 原始值单位 0.01V，换算后输出 Voltage(V)
+        /// </summary>
+        [StepDefinition("读取模拟电压", Description = "读取0-30V模拟量输入(内总压/外总压等)", StepType = StepType.ReadOnly)]
+        [InputBinding("Channel", "通道号(1-4，1=内总压，2=外总压)")]
+        [OutputBinding("Voltage", "换算电压值(V)")]
+        [OutputBinding("RawValue", "原始值(0.01V)")]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 读取模拟电压Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("读取模拟电压", "设备未连接");
+
+            try
+            {
+                int channel = int.Parse(GetInputValue("Channel", "1"));
+                ushort address = channel switch
+                {
+                    1 => 0x0318,
+                    2 => 0x0319,
+                    3 => 0x031A,
+                    4 => 0x031B,
+                    _ => throw new ArgumentOutOfRangeException(nameof(channel), "通道号必须为1-4")
+                };
+
+                byte[] frame = BuildReadInputRegistersFrame(0x03, address, 1);
+                byte[] response = await SendFrameAsync(frame);
+                ushort[] values = ParseRegistersFromResponse(response, 1);
+                if (values == null)
+                    return FailResult("读取模拟电压", "返回数据无效");
+
+                double voltage = values[0] / 100.0;
+                SetOutputValue("Voltage", voltage.ToString("0.00"));
+                SetOutputValue("RawValue", values[0].ToString());
+                SetOutputValue("Result", "成功");
+                return OkResult("读取模拟电压", $"通道{channel} {voltage:0.00} V");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("读取模拟电压", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 读取终端电阻（模拟卡 从站0x03，SW_Rx2 地址0x0308，双字）
+        /// </summary>
+        [StepDefinition("读取终端电阻", Description = "读取CAN终端电阻值(Ω)", StepType = StepType.ReadOnly)]
+        [OutputBinding("Resistance", "终端电阻(Ω)")]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 读取终端电阻Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("读取终端电阻", "设备未连接");
+
+            try
+            {
+                byte[] frame = BuildReadInputRegistersFrame(0x03, 0x0308, 2);
+                byte[] response = await SendFrameAsync(frame);
+                ushort[] values = ParseRegistersFromResponse(response, 2);
+                if (values == null)
+                    return FailResult("读取终端电阻", "返回数据无效");
+
+                uint raw = ((uint)values[0] << 16) | values[1];
+                SetOutputValue("Resistance", raw.ToString());
+                SetOutputValue("Result", "成功");
+                return OkResult("读取终端电阻", raw + " Ω");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("读取终端电阻", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 设置模拟量输出（模拟卡 从站0x03，功能码06）
+        /// 类型: 4_20mA1=0x0300 4_20mA2=0x0301 0_10V1=0x0303 0_10V2=0x0302
+        /// </summary>
+        [StepDefinition("设置模拟量输出", Description = "设置4-20mA或0-10V模拟量输出", StepType = StepType.SendAndReceive)]
+        [InputBinding("Type", "类型(4_20mA1/4_20mA2/0_10V1/0_10V2)")]
+        [InputBinding("Value", "输出原始值")]
+        [OutputBinding("Result", "设置结果")]
+        public async Task<TestStepResult> 设置模拟量输出Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("设置模拟量输出", "设备未连接");
+
+            try
+            {
+                string type = GetInputValue("Type", "4_20mA1");
+                ushort value = ushort.Parse(GetInputValue("Value", "0"));
+                ushort address = type switch
+                {
+                    "4_20mA1" => 0x0300,
+                    "4_20mA2" => 0x0301,
+                    "0_10V1" => 0x0303,
+                    "0_10V2" => 0x0302,
+                    _ => throw new ArgumentOutOfRangeException(nameof(type), "类型必须为4_20mA1/4_20mA2/0_10V1/0_10V2")
+                };
+
+                byte[] frame = BuildWriteSingleRegisterFrame(0x03, address, value);
+                byte[] response = await SendFrameAsync(frame);
+                bool success = response != null && response.Length >= 8 && response[0] == 0x03 && response[1] == 0x06;
+                SetOutputValue("Result", success ? "成功" : "失败");
+                return success
+                    ? OkResult("设置模拟量输出", $"{type}={value}")
+                    : FailResult("设置模拟量输出", "设置失败");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("设置模拟量输出", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 读取数字输入DI（数字信号卡 从站0x04，功能码04）
+        /// 高边: 通道1-8 → 0x041C/0x0403/0x041B/0x0402/0x041A/0x0401/0x0419/0x0400
+        /// 低边: 通道1-8 → 0x0418/0x042A/0x042B/0x042C/0x042D/0x042E/0x042F/0x0430
+        /// </summary>
+        [StepDefinition("读取数字输入", Description = "读取DI高低边数字输入状态", StepType = StepType.ReadOnly)]
+        [InputBinding("Type", "类型(High=高边,Low=低边)")]
+        [InputBinding("Channel", "通道号(1-8)")]
+        [OutputBinding("State", "输入状态(1=有信号,0=无信号)")]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 读取数字输入Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("读取数字输入", "设备未连接");
+
+            try
+            {
+                string type = GetInputValue("Type", "High");
+                int channel = int.Parse(GetInputValue("Channel", "1"));
+
+                ushort address;
+                if (type.Equals("High", StringComparison.OrdinalIgnoreCase))
+                {
+                    address = channel switch
+                    {
+                        1 => 0x041C, 2 => 0x0403, 3 => 0x041B, 4 => 0x0402,
+                        5 => 0x041A, 6 => 0x0401, 7 => 0x0419, 8 => 0x0400,
+                        _ => throw new ArgumentOutOfRangeException(nameof(channel), "通道号必须为1-8")
+                    };
+                }
+                else
+                {
+                    address = channel switch
+                    {
+                        1 => 0x0418, 2 => 0x042A, 3 => 0x042B, 4 => 0x042C,
+                        5 => 0x042D, 6 => 0x042E, 7 => 0x042F, 8 => 0x0430,
+                        _ => throw new ArgumentOutOfRangeException(nameof(channel), "通道号必须为1-8")
+                    };
+                }
+
+                byte[] frame = BuildReadInputRegistersFrame(0x04, address, 1);
+                byte[] response = await SendFrameAsync(frame);
+                ushort[] values = ParseRegistersFromResponse(response, 1);
+                if (values == null)
+                    return FailResult("读取数字输入", "返回数据无效");
+
+                int state = values[0] != 0 ? 1 : 0;
+                SetOutputValue("State", state.ToString());
+                SetOutputValue("Result", "成功");
+                return OkResult("读取数字输入", $"{type}通道{channel}={state}");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("读取数字输入", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 继电器与治具板整体初始化：两卡全断（对应 FCT InitAllRelays）
+        /// </summary>
+        [StepDefinition("继电器全部复位", Description = "关闭板卡1与板卡2全部继电器", StepType = StepType.SendAndReceive)]
+        [OutputBinding("Result", "执行结果")]
+        public async Task<TestStepResult> 继电器全部复位Step()
+        {
+            if (!IsDeviceConnected())
+                return FailResult("继电器全部复位", "设备未连接");
+
+            try
+            {
+                bool[] states1 = new bool[24];
+                byte[] frame1 = BuildMultipleCoilsFrame(0x05, 0x0500, states1);
+                byte[] resp1 = await SendFrameAsync(frame1);
+                bool ok1 = VerifyMultiCoilsResponse(resp1, frame1);
+
+                bool[] states2 = new bool[32];
+                byte[] frame2 = BuildMultipleCoilsFrame(0x06, 0x0600, states2);
+                byte[] resp2 = await SendFrameAsync(frame2);
+                bool ok2 = VerifyMultiCoilsResponse(resp2, frame2);
+
+                bool success = ok1 && ok2;
+                SetOutputValue("Result", success ? "成功" : "失败");
+                return success
+                    ? OkResult("继电器全部复位", "两卡全部关闭")
+                    : FailResult("继电器全部复位", "复位失败");
+            }
+            catch (Exception ex)
+            {
+                return FailResult("继电器全部复位", ex.Message);
+            }
+        }
+
+        #endregion
+
         #region 帧构建与解析
 
         /// <summary>
@@ -405,6 +702,120 @@ namespace SIAT.Devices
                 }
             }
             return new byte[] { (byte)(crc & 0xFF), (byte)((crc >> 8) & 0xFF) };
+        }
+
+        /// <summary>
+        /// 构建读输入寄存器帧(0x04)
+        /// </summary>
+        private static byte[] BuildReadInputRegistersFrame(byte slave, ushort startAddress, int count)
+        {
+            byte[] frame = new byte[8];
+            frame[0] = slave;
+            frame[1] = 0x04;
+            frame[2] = (byte)((startAddress >> 8) & 0xFF);
+            frame[3] = (byte)(startAddress & 0xFF);
+            frame[4] = (byte)((count >> 8) & 0xFF);
+            frame[5] = (byte)(count & 0xFF);
+            byte[] crc = CalculateCRC(frame, 6);
+            frame[6] = crc[0];
+            frame[7] = crc[1];
+            return frame;
+        }
+
+        /// <summary>
+        /// 构建读保持寄存器帧(0x03)
+        /// </summary>
+        private static byte[] BuildReadHoldingRegistersFrame(byte slave, ushort startAddress, int count)
+        {
+            byte[] frame = new byte[8];
+            frame[0] = slave;
+            frame[1] = 0x03;
+            frame[2] = (byte)((startAddress >> 8) & 0xFF);
+            frame[3] = (byte)(startAddress & 0xFF);
+            frame[4] = (byte)((count >> 8) & 0xFF);
+            frame[5] = (byte)(count & 0xFF);
+            byte[] crc = CalculateCRC(frame, 6);
+            frame[6] = crc[0];
+            frame[7] = crc[1];
+            return frame;
+        }
+
+        /// <summary>
+        /// 构建写单个寄存器帧(0x06)
+        /// </summary>
+        private static byte[] BuildWriteSingleRegisterFrame(byte slave, ushort address, ushort value)
+        {
+            byte[] frame = new byte[8];
+            frame[0] = slave;
+            frame[1] = 0x06;
+            frame[2] = (byte)((address >> 8) & 0xFF);
+            frame[3] = (byte)(address & 0xFF);
+            frame[4] = (byte)((value >> 8) & 0xFF);
+            frame[5] = (byte)(value & 0xFF);
+            byte[] crc = CalculateCRC(frame, 6);
+            frame[6] = crc[0];
+            frame[7] = crc[1];
+            return frame;
+        }
+
+        /// <summary>
+        /// 构建写多个寄存器帧(0x10)
+        /// </summary>
+        private static byte[] BuildWriteMultipleRegistersFrame(byte slave, ushort startAddress, ushort[] values)
+        {
+            int qty = values.Length;
+            byte[] frame = new byte[7 + qty * 2 + 2];
+            frame[0] = slave;
+            frame[1] = 0x10;
+            frame[2] = (byte)((startAddress >> 8) & 0xFF);
+            frame[3] = (byte)(startAddress & 0xFF);
+            frame[4] = (byte)((qty >> 8) & 0xFF);
+            frame[5] = (byte)(qty & 0xFF);
+            frame[6] = (byte)(qty * 2);
+
+            for (int i = 0; i < qty; i++)
+            {
+                frame[7 + i * 2] = (byte)((values[i] >> 8) & 0xFF);
+                frame[8 + i * 2] = (byte)(values[i] & 0xFF);
+            }
+
+            byte[] crc = CalculateCRC(frame, 7 + qty * 2);
+            frame[7 + qty * 2] = crc[0];
+            frame[8 + qty * 2] = crc[1];
+            return frame;
+        }
+
+        /// <summary>
+        /// 解析寄存器读取响应 [slave][fc][byteCount][data...][CRC]
+        /// </summary>
+        private static ushort[] ParseRegistersFromResponse(byte[] response, int count)
+        {
+            if (response == null || response.Length < 5 + count * 2)
+                return null;
+
+            ushort[] result = new ushort[count];
+            for (int i = 0; i < count; i++)
+            {
+                result[i] = (ushort)((response[3 + i * 2] << 8) | response[4 + i * 2]);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 校验写多个寄存器响应(0x10): 前6字节与请求一致
+        /// </summary>
+        private static bool VerifyMultiRegistersResponse(byte[] response, byte[] sentFrame)
+        {
+            const int checkLength = 6;
+            if (response == null || response.Length < 8 || sentFrame.Length < checkLength)
+                return false;
+
+            for (int i = 0; i < checkLength; i++)
+            {
+                if (response[i] != sentFrame[i])
+                    return false;
+            }
+            return true;
         }
 
         #endregion

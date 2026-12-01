@@ -1,29 +1,23 @@
 <Window x:Class="SIAT.TSET.TestSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:SIAT.TSET"
-        mc:Ignorable="d"
         Title="测试设置"
-        Height="500"
-        Width="600"
+        Height="820" Width="860"
+        MinHeight="640" MinWidth="740"
         WindowStartupLocation="CenterOwner"
-        WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent">
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        Background="#F4F6F8"
+        FontFamily="Microsoft YaHei UI">
 
     <Window.Resources>
-        <!-- 主要按钮样式 -->
         <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="18,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="#0078D4"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="BorderBrush" Value="#005A9E"/>
             <Setter Property="Margin" Value="8,0,0,0"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -32,143 +26,278 @@
                 <Trigger Property="IsPressed" Value="True">
                     <Setter Property="Background" Value="#004578"/>
                 </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.6"/>
-                    <Setter Property="Cursor" Value="Arrow"/>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#344054"/>
+            <Setter Property="BorderBrush" Value="#D0D5DD"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F2F4F7"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="SectionCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E4E7EC"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#667085"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#D0D5DD"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="#344054"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
     </Window.Resources>
 
-    <Grid>
-        <!-- 半透明背景 -->
-        <Rectangle Fill="#AA000000" RadiusX="8" RadiusY="8"/>
-        
-        <!-- 主容器 -->
-        <Border Background="White" CornerRadius="8" Padding="20">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                
-                <!-- 标题栏 -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,0,20">
-                    <TextBlock Text="测试设置" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-                    <Button Content="×" Width="30" Height="30" FontSize="14" Cursor="Hand" 
-                            HorizontalAlignment="Right" Click="CloseButton_Click" Margin="0,0,0,0">
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Setter Property="Width" Value="30"/>
-                                <Setter Property="Height" Value="30"/>
-                                <Setter Property="FontSize" Value="14"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="Foreground" Value="#666"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                                <Setter Property="VerticalContentAlignment" Value="Center"/>
-                                <Setter Property="Margin" Value="0,0,0,0"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#FF5555"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                </StackPanel>
-                
-                <!-- 内容区域 -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+    <Border Background="#F4F6F8" BorderThickness="0" CornerRadius="0">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="58"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="64"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 -->
+            <Border Grid.Row="0" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,0,0,1" CornerRadius="0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0">
+                    <Border Width="32" Height="32" CornerRadius="8" Background="#E7F1FB" Margin="0,0,10,0">
+                        <TextBlock Text="⚙" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                     <StackPanel>
-                        <!-- 启动方式选择 -->
-                        <TextBlock Text="启动方式" FontSize="14" FontWeight="Bold" Margin="0,0,0,10"/>
-                        <GroupBox BorderBrush="#E0E0E0" Margin="0,0,0,20">
-                            <StackPanel>
-                                <RadioButton x:Name="SoftwareStartRadio" Content="软件启动" Margin="5,10,5,5" FontSize="13" Checked="StartModeChanged"/>
-                                <TextBlock Text="手动点击启动按钮开始测试" Margin="25,0,5,10" FontSize="12" Foreground="#666"/>
-                                
-                                <RadioButton x:Name="BarcodeStartRadio" Content="条码启动" Margin="5,10,5,5" FontSize="13" Checked="StartModeChanged"/>
-                                <Grid Margin="25,0,5,10" HorizontalAlignment="Stretch">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="条码长度：" Margin="0,5,10,5" FontSize="12" VerticalAlignment="Center"/>
-                                    <TextBox x:Name="BarcodeLengthTextBox" Text="10" Width="80" Margin="0,5" VerticalAlignment="Center" Grid.Column="1"/>
-                                </Grid>
-                                <TextBlock Text="当扫描的条码长度与设置值相同时，自动启动测试" Margin="25,0,5,10" FontSize="12" Foreground="#666"/>
-                                
-                                <RadioButton x:Name="ToolingStartRadio" Content="工装启动" Margin="5,10,5,5" FontSize="13" Checked="StartModeChanged"/>
-                                <Grid Margin="25,0,5,10" HorizontalAlignment="Stretch">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    
-                                    <TextBlock Text="通讯端口：" Margin="0,5,10,5" FontSize="12" VerticalAlignment="Center" Grid.Row="0"/>
-                                    <ComboBox x:Name="ToolingPortComboBox" Width="150" Margin="0,5" VerticalAlignment="Center" Grid.Column="1" Grid.Row="0"/>
-                                    
-                                    <TextBlock Text="波特率：" Margin="0,5,10,5" FontSize="12" VerticalAlignment="Center" Grid.Row="1"/>
-                                    <ComboBox x:Name="ToolingBaudRateComboBox" Width="150" Margin="0,5" VerticalAlignment="Center" Grid.Column="1" Grid.Row="1">
-                                        <ComboBoxItem Content="9600"/>
-                                        <ComboBoxItem Content="19200"/>
-                                        <ComboBoxItem Content="38400" IsSelected="True"/>
-                                        <ComboBoxItem Content="57600"/>
-                                        <ComboBoxItem Content="115200"/>
-                                    </ComboBox>
-                                </Grid>
-                                <TextBlock Text="工装板会持续回传状态，收到启动命令时自动开始测试" Margin="25,0,5,10" FontSize="12" Foreground="#666"/>
-                            </StackPanel>
-                        </GroupBox>
-                        
-                        <!-- 治具卡串口设置 - 仅在工装启动时显示 -->
-                        <StackPanel x:Name="JigPortSettingsPanel">
-                            <TextBlock Text="治具卡串口设置" FontSize="14" FontWeight="Bold" Margin="0,0,0,10"/>
-                            <GroupBox BorderBrush="#E0E0E0" Margin="0,0,0,20">
-                                <StackPanel>
-                                    <Grid Margin="5,10,5,10" HorizontalAlignment="Stretch">
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        
-                                        <TextBlock Text="通讯端口：" Margin="0,5,10,5" FontSize="12" VerticalAlignment="Center" Grid.Row="0"/>
-                                        <ComboBox x:Name="JigPortComboBox" Width="150" Margin="0,5" VerticalAlignment="Center" Grid.Column="1" Grid.Row="0"/>
-                                        
-                                        <TextBlock Text="波特率：" Margin="0,5,10,5" FontSize="12" VerticalAlignment="Center" Grid.Row="1"/>
-                                        <ComboBox x:Name="JigBaudRateComboBox" Width="150" Margin="0,5" VerticalAlignment="Center" Grid.Column="1" Grid.Row="1">
-                                            <ComboBoxItem Content="9600"/>
-                                            <ComboBoxItem Content="19200"/>
-                                            <ComboBoxItem Content="38400" IsSelected="True"/>
-                                            <ComboBoxItem Content="57600"/>
-                                            <ComboBoxItem Content="115200"/>
-                                        </ComboBox>
-                                    </Grid>
-                                    <TextBlock Text="治具卡使用Modbus协议，地址偏移0x0100，从站地址0x01" Margin="25,0,5,10" FontSize="12" Foreground="#666"/>
-                                </StackPanel>
-                            </GroupBox>
-                        </StackPanel>
+                        <TextBlock Text="测试设置" FontSize="16" FontWeight="Bold" Foreground="#1F2937"/>
+                        <TextBlock Text="只改启动方式与测试结束后的行为，不改测项判断和治具动作" FontSize="11" Foreground="#667085" Margin="0,2,0,0"/>
                     </StackPanel>
-                </ScrollViewer>
-                
-                <!-- 按钮区域 -->
-                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                    <Button Content="确定" Width="80" Click="SaveButton_Click" Style="{StaticResource PrimaryButtonStyle}"/>
-                    <Button Content="取消" Width="80" Click="CancelButton_Click" Style="{StaticResource PrimaryButtonStyle}" Background="#6C757D"/>
                 </StackPanel>
-            </Grid>
-        </Border>
-    </Grid>
+            </Border>
+
+            <!-- 内容 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="18,16,18,4">
+                <StackPanel>
+                    <!-- 启动方式 -->
+                    <TextBlock Text="启动方式" Style="{StaticResource SectionTitleStyle}" Margin="2,0,0,8"/>
+                    <Border Style="{StaticResource SectionCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#F8FAFC" CornerRadius="6" Padding="12">
+                                    <RadioButton x:Name="SoftwareStartRadio" GroupName="StartMode" Checked="StartModeChanged">
+                                        <StackPanel Margin="2,0,0,0">
+                                            <TextBlock Text="软件启动" FontWeight="Bold"/>
+                                            <TextBlock Text="点击“启动测试”开始，最直接" Style="{StaticResource HintStyle}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </Border>
+                                <Border Grid.Column="2" Background="#F8FAFC" CornerRadius="6" Padding="12">
+                                    <RadioButton x:Name="BarcodeStartRadio" GroupName="StartMode" Checked="StartModeChanged">
+                                        <StackPanel Margin="2,0,0,0">
+                                            <TextBlock Text="条码启动" FontWeight="Bold"/>
+                                            <TextBlock Text="扫码枪按键盘输入，长度达到即启动" Style="{StaticResource HintStyle}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </Border>
+                                <Border Grid.Column="4" Background="#F8FAFC" CornerRadius="6" Padding="12">
+                                    <RadioButton x:Name="ToolingStartRadio" GroupName="StartMode" Checked="StartModeChanged">
+                                        <StackPanel Margin="2,0,0,0">
+                                            <TextBlock Text="工装启动" FontWeight="Bold"/>
+                                            <TextBlock Text="按钮1+2 → 扫码 → 下压到位 → 测试 → 抬起" Style="{StaticResource HintStyle}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </Border>
+                            </Grid>
+
+                            <Border x:Name="BarcodeSettingsPanel" Background="#F8FAFC" CornerRadius="6" Padding="12,10" Margin="0,12,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="条码长度" Margin="0,0,10,0"/>
+                                    <TextBox x:Name="BarcodeLengthTextBox" Grid.Column="1" Text="10"/>
+                                    <TextBlock Grid.Column="2" Text="位" Margin="8,0,14,0" Foreground="#667085"/>
+                                    <TextBlock Grid.Column="3" Text="只认长度，不校验内容；条码启动模式不需要串口扫码枪。"
+                                               Style="{StaticResource HintStyle}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="ModeHintText" Style="{StaticResource HintStyle}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 通讯设置 -->
+                    <StackPanel x:Name="JigPortSettingsPanel">
+                        <TextBlock Text="工装通讯" Style="{StaticResource SectionTitleStyle}" Margin="2,0,0,8"/>
+                        <Border Style="{StaticResource SectionCardStyle}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="#F8FAFC" CornerRadius="6" Padding="12">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <TextBlock Text="🔫" Margin="0,0,6,0"/>
+                                                <TextBlock Text="扫码枪" FontWeight="Bold"/>
+                                                <TextBlock Text="（工装模式）" Foreground="#98A2B3" FontSize="11"/>
+                                            </StackPanel>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="8"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="串口" Foreground="#667085"/>
+                                                <ComboBox x:Name="ToolingPortComboBox" Grid.Column="1"/>
+                                                <TextBlock Grid.Row="2" Text="波特率" Foreground="#667085"/>
+                                                <ComboBox x:Name="ToolingBaudRateComboBox" Grid.Row="2" Grid.Column="1">
+                                                    <ComboBoxItem Content="9600"/>
+                                                    <ComboBoxItem Content="19200"/>
+                                                    <ComboBoxItem Content="38400"/>
+                                                    <ComboBoxItem Content="57600"/>
+                                                    <ComboBoxItem Content="115200"/>
+                                                </ComboBox>
+                                            </Grid>
+                                            <TextBlock Text="按钮1+2 同时按下后触发扫码；扫码成功才下压。" Style="{StaticResource HintStyle}" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Background="#F8FAFC" CornerRadius="6" Padding="12">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <TextBlock Text="🛠" Margin="0,0,6,0"/>
+                                                <TextBlock Text="治具控制板" FontWeight="Bold"/>
+                                                <TextBlock Text="（Modbus）" Foreground="#98A2B3" FontSize="11"/>
+                                            </StackPanel>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="8"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="串口" Foreground="#667085"/>
+                                                <ComboBox x:Name="JigPortComboBox" Grid.Column="1"/>
+                                                <TextBlock Grid.Row="2" Text="波特率" Foreground="#667085"/>
+                                                <ComboBox x:Name="JigBaudRateComboBox" Grid.Row="2" Grid.Column="1">
+                                                    <ComboBoxItem Content="9600"/>
+                                                    <ComboBoxItem Content="19200"/>
+                                                    <ComboBoxItem Content="38400"/>
+                                                    <ComboBoxItem Content="57600"/>
+                                                    <ComboBoxItem Content="115200"/>
+                                                </ComboBox>
+                                            </Grid>
+                                            <TextBlock Text="读按钮/到位/急停，发下压、抬起、指示灯。" Style="{StaticResource HintStyle}" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="PortScanStatusText" Text="正在检测串口..." Foreground="#667085" FontSize="11.5"/>
+                                    <Button Grid.Column="1" Content="刷新串口" Style="{StaticResource SecondaryButtonStyle}" Click="RefreshPorts_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 测试行为 -->
+                    <TextBlock Text="测试行为" Style="{StaticResource SectionTitleStyle}" Margin="2,0,0,8"/>
+                    <Border Style="{StaticResource SectionCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="某一步 FAIL 后" FontWeight="SemiBold" Foreground="#344054"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <RadioButton x:Name="ContinueOnFailureRadio" GroupName="FailureMode" Content="继续执行剩余步骤（默认，与现状一致）"/>
+                                <RadioButton x:Name="StopOnFailureRadio" GroupName="FailureMode" Content="立即停止整条测试" Margin="28,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="无论选哪种，已执行的步骤结果和日志都会保留。"
+                                       Style="{StaticResource HintStyle}" Margin="0,6,0,0"/>
+
+                            <Border Height="1" Background="#EAECF0" Margin="0,14,0,14"/>
+
+                            <TextBlock Text="测试结束后" FontWeight="SemiBold" Foreground="#344054"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <CheckBox x:Name="AutoReportCheck" Content="自动生成测试报告"/>
+                                <CheckBox x:Name="AutoSaveLogCheck" Content="自动保存运行日志" Margin="28,0,0,0"/>
+                                <CheckBox x:Name="ShowResultDialogCheck" Content="弹出 PASS / FAIL 结果" Margin="28,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="单步超时仍由设备和协议自带的超时控制，避免界面强杀正在执行的仪器指令。"
+                                       Style="{StaticResource HintStyle}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 底部按钮 -->
+            <Border Grid.Row="2" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,1,0,0" CornerRadius="0">
+                <Grid Margin="18,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="保存后立即生效；工装模式会重新连接串口。" Foreground="#667085" FontSize="11.5"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="取消" Width="80" Style="{StaticResource SecondaryButtonStyle}" Click="CancelButton_Click"/>
+                        <Button Content="保存设置" Width="96" Style="{StaticResource PrimaryButtonStyle}" Click="SaveButton_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
 </Window>

@@ -139,7 +139,7 @@ namespace SIAT.Devices
                 else
                 {
                     result.IsSuccess = false;
-                    result.ErrorMessage = $"未找到设备步骤方法: {stepName}";
+                    result.ErrorMessage = $"设备 {DeviceName} 未找到步骤方法: {stepName}";
                     result.ActualValue = "方法不存在";
                 }
 
@@ -155,8 +155,14 @@ namespace SIAT.Devices
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.IsSuccess = false;
-                result.ErrorMessage = ex.Message;
-                result.ActualValue = "执行异常";
+                Exception inner = ex is TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException
+                    : ex;
+                string message = string.IsNullOrWhiteSpace(inner.Message) ? "设备步骤执行异常" : inner.Message;
+                if (!message.Contains(DeviceName, StringComparison.OrdinalIgnoreCase))
+                    message = $"设备 {DeviceName}：{message}";
+                result.ErrorMessage = message;
+                result.ActualValue = $"执行异常：{message}";
                 NotifyStepProgress(stepName, 100, "执行失败");
                 return result;
             }
@@ -429,6 +435,8 @@ namespace SIAT.Devices
                             {
                                 Name = attr.Name,
                                 InputDescription = attr.Description,
+                                ValueType = BindingValueType.DirectValue,
+                                DirectValue = string.Empty,
                                 InputVariable = new ProjectVariable()
                             });
                         }

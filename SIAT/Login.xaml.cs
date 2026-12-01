@@ -589,9 +589,21 @@ namespace SIAT
                 // 保存登录信息（根据是否记住密码）
                 SaveLoginInfo();
 
-                // 创建主窗口并传递用户信息
-                MainWindow mainWindow = new MainWindow(user.Username, user.UserRole);
-                mainWindow.Show();
+                // 生产人员直接进入测试界面，不经过主菜单
+                if (string.Equals((user.UserRole ?? string.Empty).Trim(), "生产人员", StringComparison.Ordinal))
+                {
+                    var testWindow = new TestInterfaceWindow(user.Username, user.UserRole)
+                    {
+                        WindowStartupLocation = WindowStartupLocation.CenterScreen
+                    };
+                    testWindow.Show();
+                }
+                else
+                {
+                    // 管理人员保持原流程：进入主窗口
+                    MainWindow mainWindow = new MainWindow(user.Username, user.UserRole);
+                    mainWindow.Show();
+                }
 
                 // 关闭登录窗口
                 this.Close();

@@ -12,6 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace SIAT
@@ -24,6 +25,11 @@ namespace SIAT
         private DispatcherTimer? _durationTimer;
         private Stopwatch? _testStopwatch;
         private bool _isTesting = false;
+        private bool? _lastRunPassed = null;
+        private bool _lastRunStopped = false;
+        private string _lastRunSummary = string.Empty;
+        private int _currentRunPassedSteps = 0;
+        private int _currentRunFailedSteps = 0;
 
         // 统计信息
         private TestStatistics? _statistics;
@@ -31,6 +37,10 @@ namespace SIAT
 
         private TimeSpan _totalTestDuration = TimeSpan.Zero;
         private StringBuilder _logBuilder = new StringBuilder();
+        private readonly object _logLock = new();
+        private readonly ObservableCollection<LogEntry> _logEntries = new();
+        private readonly ObservableCollection<LogEntry> _recentLogs = new();
+        private TestLogWindow? _logWindow;
         private string _currentBarcode = "";
 
         // 单次测试的总时间
@@ -44,6 +54,9 @@ namespace SIAT
 
         // 编辑模式标志
         private bool _isEditMode = false;
+
+        // 生产人员模式：直接进入本界面，关闭即退出软件，且不能修改测试设置
+        private bool _isProductionMode = false;
 
         // 全屏相关字段
         private bool _isFullscreen = false;
@@ -184,6 +197,12 @@ namespace SIAT
             }
         }
 
+        /// <summary>主界面只显示最近几条，完整记录在独立日志窗口</summary>
+        public ObservableCollection<LogEntry> RecentLogs => _recentLogs;
+
+        /// <summary>完整运行日志</summary>
+        public ObservableCollection<LogEntry> LogEntries => _logEntries;
+
         public TestInterfaceWindow()
         {
             InitializeComponent();
@@ -204,9 +223,18 @@ namespace SIAT
         {
             InitializeComponent();
             DataContext = this;
+
+            _isProductionMode = string.Equals((userRole ?? string.Empty).Trim(), "生产人员", StringComparison.Ordinal);
             
             // 初始化测试设置
             _testSettings = TestSettings.Instance;
+
+            if (_isProductionMode && TestSettingsButton != null)
+            {
+                TestSettingsButton.IsEnabled = false;
+                TestSettingsButton.Opacity = 0.55;
+                TestSettingsButton.ToolTip = "生产人员不能修改测试设置";
+            }
             
             if (CurrentUserText != null)
                 CurrentUserText.Text = $"{username} ({userRole})";
@@ -440,50 +468,214 @@ namespace SIAT
         {
             try
             {
-                if (ProgressBarFill != null && ProgressPercentageText != null)
+                if (!Dispatcher.CheckAccess())
                 {
-                    // 使用Dispatcher确保在UI线程执行
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        // 确保进度值在有效范围内
-                        double progress = Math.Max(0, Math.Min(_testProgress, 100));
-                        
-                        // 计算进度条宽度（基于容器宽度）
-                        var progressBarContainer = ProgressBarFill.Parent as Border;
-                        if (progressBarContainer != null && progressBarContainer.ActualWidth > 0)
-                        {
-                            double containerWidth = progressBarContainer.ActualWidth - 2; // 减去边框
-                            double progressWidth = containerWidth * progress / 100.0;
-                            ProgressBarFill.Width = Math.Max(0, Math.Min(progressWidth, containerWidth));
-                        }
-                        else
-                        {
-                            // 如果容器宽度为0，使用固定宽度计算
-                            ProgressBarFill.Width = 200 * progress / 100.0;
-                        }
-
-                        // 更新百分比文本
-                        ProgressPercentageText.Text = $"{progress:F1}%";
-
-                        // 根据进度改变颜色
-                        if (progress >= 100)
-                        {
-                            ProgressBarFill.Background = new SolidColorBrush(Color.FromRgb(40, 167, 69)); // 绿色
-                        }
-                        else if (progress >= 70)
-                        {
-                            ProgressBarFill.Background = new SolidColorBrush(Color.FromRgb(23, 162, 184)); // 蓝色
-                        }
-                        else
-                        {
-                            ProgressBarFill.Background = new SolidColorBrush(Color.FromRgb(0, 120, 212)); // 默认蓝色
-                        }
-                    }, DispatcherPriority.Render);
+                    Dispatcher.InvokeAsync(UpdateProgressBar);
+                    return;
                 }
+
+                if (TestProgressBar == null || ProgressPercentageText == null)
+                    return;
+
+                double progress = Math.Max(0, Math.Min(_testProgress, 100));
+                TestProgressBar.Value = progress;
+                ProgressPercentageText.Text = $"{progress:F1}%";
+
+                if (ProgressDetailText != null)
+                {
+                    if (_isTesting)
+                        ProgressDetailText.Text = $"执行中 {_completedTestSteps} / {_totalTestSteps} 步";
+                    else if (_lastRunPassed.HasValue)
+                        ProgressDetailText.Text = _lastRunPassed.Value ? "本次测试已通过" : "本次测试存在失败项";
+                    else if (_lastRunStopped)
+                        ProgressDetailText.Text = "本次测试已手动停止";
+                    else
+                        ProgressDetailText.Text = "等待开始";
+                }
+
+                if (progress >= 100)
+                    TestProgressBar.Foreground = new SolidColorBrush(Color.FromRgb(30, 142, 62));
+                else
+                    TestProgressBar.Foreground = new SolidColorBrush(Color.FromRgb(11, 92, 171));
+
+                if (RunDurationText != null)
+                    RunDurationText.Text = $"{( _isTesting ? _currentTestStopwatch.Elapsed : _totalTestDuration).TotalSeconds:F3}s";
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"更新进度条失败: {ex.Message}");
+            }
+        }
+
+        private void UpdateRunStatsVisuals()
+        {
+            if (RunResultText == null) return;
+
+            if (_lastRunPassed.HasValue)
+            {
+                bool pass = _lastRunPassed.Value;
+                RunResultText.Text = pass ? "PASS" : "FAIL";
+                RunResultText.Foreground = new SolidColorBrush(pass ? Color.FromRgb(30, 142, 62) : Color.FromRgb(198, 40, 40));
+                RunResultBadgeText.Text = pass ? "通过" : "失败";
+                RunResultBadgeText.Foreground = new SolidColorBrush(pass ? Color.FromRgb(30, 142, 62) : Color.FromRgb(198, 40, 40));
+                RunResultBadge.Background = new SolidColorBrush(pass ? Color.FromRgb(232, 245, 233) : Color.FromRgb(253, 242, 242));
+                RunResultDetailText.Text = _lastRunSummary;
+            }
+            else if (_isTesting)
+            {
+                RunResultText.Text = "RUNNING";
+                RunResultText.Foreground = new SolidColorBrush(Color.FromRgb(11, 92, 171));
+                RunResultBadgeText.Text = "测试中";
+                RunResultBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(11, 92, 171));
+                RunResultBadge.Background = new SolidColorBrush(Color.FromRgb(231, 241, 251));
+                RunResultDetailText.Text = "正在按顺序执行测试步骤，请勿操作治具";
+            }
+            else if (_lastRunStopped)
+            {
+                RunResultText.Text = "STOPPED";
+                RunResultText.Foreground = new SolidColorBrush(Color.FromRgb(178, 106, 0));
+                RunResultBadgeText.Text = "已停止";
+                RunResultBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(178, 106, 0));
+                RunResultBadge.Background = new SolidColorBrush(Color.FromRgb(255, 244, 229));
+                RunResultDetailText.Text = "本次测试被手动停止，未执行完所有步骤";
+            }
+            else
+            {
+                RunResultText.Text = "READY";
+                RunResultText.Foreground = new SolidColorBrush(Color.FromRgb(52, 64, 84));
+                RunResultBadgeText.Text = "待测试";
+                RunResultBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(102, 112, 133));
+                RunResultBadge.Background = new SolidColorBrush(Color.FromRgb(242, 244, 247));
+                RunResultDetailText.Text = _currentTestCase == null ? "选择用例并扫描条码后开始" : "等待条码或启动按钮";
+            }
+
+            RunStepCountText.Text = $"{_completedTestSteps} / {Math.Max(_totalTestSteps, _loadedProjects.Sum(p => p.Steps.Count))}";
+            RunPassedText.Text = _currentRunPassedSteps.ToString();
+            RunFailedText.Text = _currentRunFailedSteps.ToString();
+            UpdateProgressBar();
+        }
+
+        private void UpdateBarcodeVisuals()
+        {
+            if (ProductBarcodeText == null) return;
+            string text = BarcodeText?.Text?.Trim() ?? string.Empty;
+            bool hasBarcode = !string.IsNullOrEmpty(text);
+            ProductBarcodeText.Text = hasBarcode ? text : "等待扫码";
+            ProductBarcodeText.Foreground = new SolidColorBrush(hasBarcode ? Color.FromRgb(17, 24, 39) : Color.FromRgb(152, 162, 179));
+            BarcodeStateText.Text = hasBarcode ? "已读取" : "未扫码";
+            BarcodeStateText.Foreground = new SolidColorBrush(hasBarcode ? Color.FromRgb(30, 142, 62) : Color.FromRgb(102, 112, 133));
+        }
+
+        private void UpdateTreeSummary()
+        {
+            if (TestTreeSummaryText == null) return;
+            int projects = _loadedProjects.Count;
+            int steps = _loadedProjects.Sum(p => p.Steps?.Count ?? 0);
+            TestTreeSummaryText.Text = $"{projects} 个项目 / {steps} 个步骤";
+            if (EmptyTreeHint != null)
+                EmptyTreeHint.Visibility = projects == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void UpdateStartModeHint()
+        {
+            if (StartModeHintText == null) return;
+            StartModeHintText.Text = _testSettings.StartMode switch
+            {
+                StartMode.Barcode => "条码启动",
+                StartMode.Tooling => "工装启动",
+                _ => "软件启动"
+            };
+        }
+
+        private DateTime _lastToolingUiRefresh = DateTime.MinValue;
+
+        private void UpdateToolingStatusVisuals()
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(UpdateToolingStatusVisuals));
+                return;
+            }
+            if (FixtureStateText == null) return;
+
+            var now = DateTime.Now;
+            if ((now - _lastToolingUiRefresh).TotalMilliseconds < 120) return;
+            _lastToolingUiRefresh = now;
+
+            string stateText;
+            Color stateColor;
+            Color stateBg;
+            switch (_currentToolingState)
+            {
+                case ToolingState.WaitForBarcode:
+                    stateText = "等待扫码"; stateColor = Color.FromRgb(178, 106, 0); stateBg = Color.FromRgb(255, 244, 229); break;
+                case ToolingState.PressingDown:
+                    stateText = "下压中"; stateColor = Color.FromRgb(11, 92, 171); stateBg = Color.FromRgb(231, 241, 251); break;
+                case ToolingState.PressedDown:
+                    stateText = "已到位"; stateColor = Color.FromRgb(11, 92, 171); stateBg = Color.FromRgb(231, 241, 251); break;
+                case ToolingState.Testing:
+                    stateText = "测试中"; stateColor = Color.FromRgb(30, 142, 62); stateBg = Color.FromRgb(232, 245, 233); break;
+                case ToolingState.PressingUp:
+                    stateText = "抬起中"; stateColor = Color.FromRgb(102, 112, 133); stateBg = Color.FromRgb(242, 244, 247); break;
+                default:
+                    stateText = _isEmergencyStop ? "急停" : "空闲";
+                    stateColor = _isEmergencyStop ? Color.FromRgb(198, 40, 40) : Color.FromRgb(71, 84, 103);
+                    stateBg = _isEmergencyStop ? Color.FromRgb(253, 242, 242) : Color.FromRgb(242, 244, 247);
+                    break;
+            }
+            FixtureStateText.Text = stateText;
+            FixtureStateText.Foreground = new SolidColorBrush(stateColor);
+            FixtureStateBadge.Background = new SolidColorBrush(stateBg);
+
+            bool connected = _isJigPortConnected;
+            FixtureConnectionText.Text = connected
+                ? $"{_testSettings.ToolingJigPort} 已连接"
+                : (_testSettings.StartMode == StartMode.Tooling ? "串口未连接" : "待机");
+            FixtureConnectionText.Foreground = new SolidColorBrush(connected ? Color.FromRgb(30, 142, 62) : Color.FromRgb(152, 162, 179));
+            FixtureConnectionDot.Background = new SolidColorBrush(connected ? Color.FromRgb(30, 142, 62) : Color.FromRgb(152, 162, 179));
+
+            void SetInput(Border dot, TextBlock state, bool active)
+            {
+                dot.Background = new SolidColorBrush(active ? Color.FromRgb(30, 142, 62) : Color.FromRgb(208, 213, 221));
+                state.Text = active ? "触发" : "未触发";
+                state.Foreground = new SolidColorBrush(active ? Color.FromRgb(30, 142, 62) : Color.FromRgb(152, 162, 179));
+            }
+            SetInput(Btn1Dot, Btn1StateText, _isButton1Pressed);
+            SetInput(Btn2Dot, Btn2StateText, _isButton2Pressed);
+            SetInput(FixtureDownDot, FixtureDownStateText, _isPressDownComplete);
+
+            EmergencyDot.Background = new SolidColorBrush(_isEmergencyStop ? Color.FromRgb(198, 40, 40) : Color.FromRgb(30, 142, 62));
+            EmergencyStateText.Text = _isEmergencyStop ? "已触发" : "正常";
+            EmergencyStateText.Foreground = new SolidColorBrush(_isEmergencyStop ? Color.FromRgb(198, 40, 40) : Color.FromRgb(30, 142, 62));
+
+            FixtureHintText.Text = _testSettings.StartMode == StartMode.Tooling
+                ? "工装模式：按钮1+2 同时按下 → 扫码 → 下压到位 → 测试 → 自动抬起"
+                : "当前非工装模式，治具动作仅在工装模式生效";
+        }
+
+        private void ExportLogButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "导出运行日志",
+                    Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
+                    FileName = $"SIAT_{DateTime.Now:yyyyMMdd_HHmmss}.txt",
+                    InitialDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestLogs")
+                };
+                if (!Directory.Exists(dialog.InitialDirectory))
+                    Directory.CreateDirectory(dialog.InitialDirectory);
+
+                if (dialog.ShowDialog(this) == true)
+                {
+                    File.WriteAllText(dialog.FileName, BuildLogText());
+                    AddLog($"日志已导出: {Path.GetFileName(dialog.FileName)}", "系统");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"导出日志失败：{ex.Message}", "导出失败", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -533,22 +725,31 @@ namespace SIAT
         {
             try
             {
-                string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
-                string logEntry = $"[{timestamp}] [{type}] {message}";
+                var entry = new LogEntry(DateTime.Now, type, message);
 
-                _logBuilder.AppendLine(logEntry);
-
-                if (LogTextBlock != null)
+                lock (_logLock)
                 {
-                    LogTextBlock.Text = LogTextBlock.Text + logEntry + "\n";
-
-                    // 限制日志行数，保持界面整洁
-                    var lines = LogTextBlock.Text.Split('\n');
-                    if (lines.Length > 100)
-                    {
-                        LogTextBlock.Text = string.Join("\n", lines.Skip(lines.Length - 100));
-                    }
+                    _logBuilder.AppendLine(entry.ToFileLine());
                 }
+
+                void ApplyToUi()
+                {
+                    _logEntries.Add(entry);
+                    if (_logEntries.Count > 10000)
+                        _logEntries.RemoveAt(0);
+
+                    _recentLogs.Add(entry);
+                    while (_recentLogs.Count > 7)
+                        _recentLogs.RemoveAt(0);
+
+                    if (LogSummaryText != null)
+                        LogSummaryText.Text = $"{_logEntries.Count} 条 · 最新 {entry.TimeText}";
+                }
+
+                if (Dispatcher.CheckAccess())
+                    ApplyToUi();
+                else
+                    Dispatcher.BeginInvoke(new Action(ApplyToUi));
             }
             catch (Exception ex)
             {
@@ -556,7 +757,17 @@ namespace SIAT
             }
         }
 
-        private void SaveLogToFile()
+        /// <summary>取完整日志文本，供保存和独立日志窗口复制</summary>
+        public string BuildLogText()
+        {
+            lock (_logLock)
+            {
+                return _logBuilder.ToString();
+            }
+        }
+
+        /// <summary>保存日志到 TestLogs；返回是否成功</summary>
+        public bool SaveLogToFile()
         {
             try
             {
@@ -577,16 +788,32 @@ namespace SIAT
                 string filePath = Path.Combine(logDir, fileName);
 
                 // 写入日志文件
-                File.WriteAllText(filePath, _logBuilder.ToString());
+                File.WriteAllText(filePath, BuildLogText());
                 
-                // 记录保存成功
                 AddLog($"测试日志已保存: {fileName}", "系统");
-
+                return true;
             }
             catch (Exception ex)
             {
                 AddLog($"保存日志失败: {ex.Message}", "错误");
+                return false;
             }
+        }
+
+        private void OpenLogWindow_Click(object sender, RoutedEventArgs e)
+        {
+            if (_logWindow != null && _logWindow.IsVisible)
+            {
+                _logWindow.Activate();
+                return;
+            }
+
+            _logWindow = new TestLogWindow(_logEntries, () => { SaveLogToFile(); })
+            {
+                Owner = this
+            };
+            _logWindow.Closed += (_, _) => _logWindow = null;
+            _logWindow.Show();
         }
 
         private void Window_MouseDown(object sender, MouseButtonEventArgs e)
@@ -624,14 +851,31 @@ namespace SIAT
                 }
             }
 
+            // 关窗安全动作：先停止测试，再确保治具抬起、指示灯熄灭
+            if (_isTesting)
+            {
+                StopTesting();
+            }
+            if (_testSettings.StartMode == StartMode.Tooling)
+            {
+                SendPressUpCommand();
+                SendLedOffCommand();
+                _isToolingThreadRunning = false;
+                try { _barcodeScanner?.Close(); } catch { }
+                try { if (_jigSerialPort?.IsOpen == true) _jigSerialPort.Close(); } catch { }
+                _isJigPortConnected = false;
+                UpdateToolingStatusVisuals();
+            }
+
             if (deviceCommunications.Count > 0)
             {
                 AddLog("正在关闭设备连接...", "信息");
                 await DisconnectAllDevicesAsync();
             }
-            DestroyCornerAnimationTask();
+
             SaveStatistics();
             AddLog("应用程序关闭，统计信息已保存", "系统");
+            StopRunningIndicator();
 
             this.Close();
         }
@@ -661,6 +905,13 @@ namespace SIAT
 
         private void TestSettingsButton_Click(object? sender, RoutedEventArgs e)
         {
+            if (_isProductionMode)
+            {
+                MessageBox.Show("生产人员不能修改测试设置，请联系管理人员。", "权限不足",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             try
             {
                 var settings = TestSettings.Instance;
@@ -711,77 +962,129 @@ namespace SIAT
                 _currentBarcode = BarcodeText.Text;
             }
 
+            if (!CheckRequiredDevicesConnected())
+                return;
+
             StartTesting();
         }
 
-        #region 界面右下角动画
-        private CancellationTokenSource _animationCts;
-        private int _animIndex = 0; //移到类级别，去掉lambda内static局部变量bug
-
-        /// <summary>只调用一次，启动常驻动画检测任务，由_isTesting自动控制动画播放/暂停</summary>
-        private void InitCornerAnimationTask()
+        /// <summary>
+        /// 当前用例步骤实际引用到的设备名（插件步骤本身不算设备）
+        /// </summary>
+        private List<string> GetRequiredDeviceNames()
         {
-            if (_animationCts != null && !_animationCts.IsCancellationRequested)
-                return;
-            _animationCts = new CancellationTokenSource();
-            var token = _animationCts.Token;
-
-            PlayTaskRun(() =>
-            {
-                if (_isTesting)
-                {
-                    this.Dispatcher.Invoke(() =>
-                    {
-                        if (_animIndex % 3 == 0)
-                        {
-                            border2.Visibility = Visibility.Hidden;
-                            border4.Visibility = Visibility.Hidden;
-                            border1.Visibility = Visibility.Hidden;
-                            border5.Visibility = Visibility.Hidden;
-                        }
-                        else if (_animIndex % 3 == 1)
-                        {
-                            border2.Visibility = Visibility.Visible;
-                            border4.Visibility = Visibility.Visible;
-                        }
-                        else if (_animIndex % 3 == 2)
-                        {
-                            border1.Visibility = Visibility.Visible;
-                            border5.Visibility = Visibility.Visible;
-                        }
-                    });
-                    _animIndex++;
-                }
-                else
-                {
-                    _animIndex = 0;
-                    this.Dispatcher.Invoke(() =>
-                    {
-                        border2.Visibility = Visibility.Hidden;
-                        border4.Visibility = Visibility.Hidden;
-                        border1.Visibility = Visibility.Hidden;
-                        border5.Visibility = Visibility.Hidden;
-                    });
-                }
-            }, 500, "动画线程", token);
+            return _loadedProjects
+                .SelectMany(p => p.Steps)
+                .Select(s => (s.DeviceName ?? string.Empty).Trim())
+                .Where(n => n.Length > 0 && n != "插件步骤")
+                .Distinct()
+                .OrderBy(n => n)
+                .ToList();
         }
 
-        /// <summary>销毁动画后台任务，窗口关闭调用</summary>
-        private void DestroyCornerAnimationTask()
+        /// <summary>
+        /// 开测前检查当前用例实际用到的设备，避免跑到一半才发现设备没连上
+        /// </summary>
+        private bool CheckRequiredDevicesConnected()
         {
-            if (_animationCts != null)
+            var required = GetRequiredDeviceNames();
+
+            var faults = new List<string>();
+            if (_testSettings.StartMode == StartMode.Tooling)
             {
-                _animationCts.Cancel();
-                _animationCts.Dispose();
-                _animationCts = null;
+                if (string.IsNullOrWhiteSpace(_testSettings.ToolingJigPort))
+                    faults.Add("• 治具卡：未配置串口");
+                else if (!_isJigPortConnected)
+                    faults.Add($"• 治具卡：{_testSettings.ToolingJigPort}（{_testSettings.ToolingJigBaudRate}）未连接");
             }
-            this.Dispatcher.Invoke(() =>
+
+            foreach (var name in required)
             {
-                border2.Visibility = Visibility.Hidden;
-                border4.Visibility = Visibility.Hidden;
-                border1.Visibility = Visibility.Hidden;
-                border5.Visibility = Visibility.Hidden;
-            });
+                var comm = deviceCommunications.TryGetValue(name, out var c) ? c : null;
+                if (comm == null)
+                {
+                    string endpoint = _deviceEndpoints.TryGetValue(name, out var ep) ? $"（{ep}）" : string.Empty;
+                    faults.Add($"• {name}{endpoint}：未连接");
+                }
+                else if (!comm.IsConnected)
+                {
+                    string endpoint = _deviceEndpoints.TryGetValue(name, out var ep) ? $"（{ep}）" : string.Empty;
+                    faults.Add($"• {name}{endpoint}：{comm.ConnectionStatus}");
+                }
+            }
+
+            if (faults.Count == 0)
+                return true;
+
+            string message = "以下设备/治具卡未就绪：\r\n\r\n" + string.Join("\r\n", faults)
+                + "\r\n\r\n继续测试时，相关步骤可能直接失败。\r\n请检查设备供电、通讯线、COM 口和 IP/端口配置。";
+            AddLog($"开测前设备检查：{string.Join("；", faults)}", "警告");
+            var choice = MessageBox.Show(message + "\r\n\r\n是否仍要继续测试？", "设备未就绪",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            return choice == MessageBoxResult.Yes;
+        }
+
+        #region 测试运行实时指示
+        /// <summary>测试开始时显示右下角动态提示：旋转弧 + 脉冲光环</summary>
+        private void StartRunningIndicator()
+        {
+            if (RunningIndicator == null)
+                return;
+
+            RunningIndicator.Visibility = Visibility.Visible;
+
+            var scaleX = new DoubleAnimation(1, 1.35, TimeSpan.FromMilliseconds(1400))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            var scaleY = new DoubleAnimation(1, 1.35, TimeSpan.FromMilliseconds(1400))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            PulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
+            PulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleY);
+
+            var fade = new DoubleAnimation(0.85, 0, TimeSpan.FromMilliseconds(1400))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            PulseRing.BeginAnimation(UIElement.OpacityProperty, fade);
+
+            AnimateBar(Bar1Scale, 650);
+            AnimateBar(Bar2Scale, 820);
+            AnimateBar(Bar3Scale, 540);
+            AnimateBar(Bar4Scale, 900);
+            AnimateBar(Bar5Scale, 700);
+        }
+
+        private static void AnimateBar(ScaleTransform transform, int durationMs)
+        {
+            var animation = new DoubleAnimation(0.28, 1, TimeSpan.FromMilliseconds(durationMs))
+            {
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            transform.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+        }
+
+        /// <summary>测试停止或结束时收起动态提示，并停掉动画</summary>
+        private void StopRunningIndicator()
+        {
+            if (RunningIndicator == null)
+                return;
+
+            RunningIndicator.Visibility = Visibility.Collapsed;
+
+            PulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            PulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            PulseRing.BeginAnimation(UIElement.OpacityProperty, null);
+            PulseRing.Opacity = 0;
+
+            Bar1Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Bar2Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Bar3Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Bar4Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Bar5Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         }
         #endregion
 
@@ -844,6 +1147,9 @@ namespace SIAT
                 _currentBarcode = "UNKNOWN";
             }
 
+            if (!CheckRequiredDevicesConnected())
+                return;
+
             StartTesting();
         }
 
@@ -876,7 +1182,7 @@ namespace SIAT
 
         /// <summary>
         /// 将步骤输入绑定中 SelectedVariable 的属性与项目变量定义（_Variables.xml）同步。
-        /// 步骤的 InputVariable 来自 _Steps.xml，其 Value/Unit/QualifiedValue 等可能在用户
+        /// 步骤的 InputVariable 来自 _Steps.xml，其 Value/Unit 等可能在用户
         /// 编辑变量后变成旧数据。此方法用项目变量定义中的最新值覆盖输入绑定的 SelectedVariable，
         /// 确保变量显示步骤读到的是变量定义中的当前初始值。
         /// </summary>
@@ -896,10 +1202,8 @@ namespace SIAT
                         if (projectVar != null)
                         {
                             pv.Value = projectVar.Value;
-                            pv.QualifiedValue = projectVar.QualifiedValue;
                             pv.Unit = projectVar.Unit;
                             pv.Description = projectVar.Description;
-                            pv.IsVisible = projectVar.IsVisible;
                             pv.VariableType = projectVar.Type;
                         }
                     }
@@ -960,6 +1264,12 @@ namespace SIAT
         {
             // 开始测试，清除所有显示
             _isTesting = true;
+            StartRunningIndicator();
+            _lastRunPassed = null;
+            _lastRunStopped = false;
+            _lastRunSummary = string.Empty;
+            _currentRunPassedSteps = 0;
+            _currentRunFailedSteps = 0;
             _testStopwatch?.Start();
             _currentTestStopwatch.Restart();
             _testTimer?.Start();
@@ -1003,6 +1313,8 @@ namespace SIAT
 
             if (StatusMessageText != null)
                 StatusMessageText.Text = "测试进行中...";
+
+            UpdateRunStatsVisuals();
         }
 
         /// <summary>
@@ -1066,8 +1378,10 @@ namespace SIAT
                 int currentStep = 0;
                 int passedSteps = 0;
                 int failedSteps = 0;
+                int displayOnlySteps = 0;
                 var stepResults = new List<TestStepResult>();
                 var testStartTime = DateTime.Now;
+                bool stoppedByFailure = false;
 
 
 
@@ -1084,8 +1398,12 @@ namespace SIAT
                         var stepResult = await ExecuteTestStep(step, currentStep, totalSteps);
                         stepResults.Add(stepResult);
 
-                        // 统计步骤结果
-                        if (stepResult.IsSuccess)
+                        // 统计步骤结果：只显示项不计入通过/失败
+                        if (!stepResult.IsJudged)
+                        {
+                            displayOnlySteps++;
+                        }
+                        else if (stepResult.IsSuccess)
                         {
                             passedSteps++;
                         }
@@ -1093,6 +1411,10 @@ namespace SIAT
                         {
                             failedSteps++;
                         }
+
+                        _currentRunPassedSteps = passedSteps;
+                        _currentRunFailedSteps = failedSteps;
+                        await Dispatcher.InvokeAsync(UpdateRunStatsVisuals);
 
                         // 更新测试进度
                         _completedTestSteps++;
@@ -1119,17 +1441,31 @@ namespace SIAT
                                     partialDurationFromProjects += project.TotalDuration;
                                 }
                             });
-                            
-                            // 生成部分测试报告，传递计算好的总耗时
-                            await GenerateTestReport(stepResults, passedSteps, failedSteps, false, partialDurationFromProjects);
+
+                            if (_testSettings.AutoGenerateReport)
+                            {
+                                // 生成部分测试报告，传递计算好的总耗时
+                                await GenerateTestReport(stepResults, passedSteps, failedSteps, false, partialDurationFromProjects);
+                            }
+                            else
+                            {
+                                AddLog("已按设置跳过自动报告（手动停止，仅保留日志）", "报告");
+                            }
                             return;
+                        }
+
+                        if (!stepResult.IsSuccess && !_testSettings.ContinueOnFailure)
+                        {
+                            stoppedByFailure = true;
+                            AddLog($"步骤失败，按设置立即停止：{step.Name}", "停止");
+                            break;
                         }
                     }
 
                     // 计算项目总耗时
                     var projectDuration = DateTime.Now - projectStartTime;
                 
-                    // 在项目执行完成后，将该项目添加到界面
+                    // 在项目执行完成后，将该项目添加到界面（失败即停也保留已执行的部分）
                     await Dispatcher.InvokeAsync(() =>
                     {
                         // 添加项目到界面，并传递项目总耗时
@@ -1137,6 +1473,9 @@ namespace SIAT
                     });
 
                     AddLog($"项目 {projectConfig.Name} 执行完成并显示到界面", "完成");
+
+                    if (stoppedByFailure)
+                        break;
                 }
 
                 // 测试完成
@@ -1175,19 +1514,38 @@ namespace SIAT
                     }
 
                     // 记录详细统计
-                    AddLog($"测试统计: 总步骤={totalSteps}, 通过={passedSteps}, 失败={failedSteps}", "统计");
+                    AddLog($"测试统计: 总步骤={totalSteps}, 通过={passedSteps}, 失败={failedSteps}, 只显示={displayOnlySteps}", "统计");
+                    if (stoppedByFailure)
+                        AddLog("已按“失败即停”结束，剩余步骤未执行", "停止");
 
-                    // 生成完整测试报告，传递计算好的总耗时
-                    Task.Run(() => GenerateTestReport(stepResults, passedSteps, failedSteps, testPassed, _totalTestDuration));
+                    string displayOnlySummary = displayOnlySteps > 0 ? $" · {displayOnlySteps} 项只显示" : string.Empty;
+                    _lastRunPassed = testPassed;
+                    _lastRunSummary = testPassed
+                        ? $"PASS · {passedSteps} 项通过{displayOnlySummary}"
+                        : $"FAIL · {failedSteps} 项失败 / {passedSteps} 项通过{displayOnlySummary}";
+
+                    if (_testSettings.AutoGenerateReport)
+                    {
+                        // 生成完整测试报告，传递计算好的总耗时
+                        Task.Run(() => GenerateTestReport(stepResults, passedSteps, failedSteps, testPassed, _totalTestDuration));
+                    }
+                    else
+                    {
+                        AddLog("已按设置跳过自动测试报告", "报告");
+                    }
 
                     // 停止测试
                     StopTesting();
+                    UpdateRunStatsVisuals();
 
                     // 显示测试结果弹窗（关闭旧弹窗）
-                    CloseResultDialog();
-                    _currentResultDialog = new TestResultDialog(testPassed);
-                    _currentResultDialog.Closed += (s, e) => _currentResultDialog = null;
-                    _currentResultDialog.ShowDialog();
+                    if (_testSettings.ShowResultDialog)
+                    {
+                        CloseResultDialog();
+                        _currentResultDialog = new TestResultDialog(testPassed);
+                        _currentResultDialog.Closed += (s, e) => _currentResultDialog = null;
+                        _currentResultDialog.ShowDialog();
+                    }
                 });
             }
             catch (Exception ex)
@@ -1267,14 +1625,13 @@ namespace SIAT
                 // 项目添加到界面时（AddTestItem），TestProjectViewModel会深拷贝步骤，因此此处更新step即可
                 await Dispatcher.InvokeAsync(() =>
                 {
-                    // 变量显示步骤：根据合格值/范围判断 PASS/FAIL，而非简单用 result.IsSuccess
+                    // 变量显示步骤：判断项看 PASS/FAIL，只显示项不参与判定
                     bool isPass = result.IsSuccess;
-                    if (string.Equals(step.Name, "变量显示", StringComparison.OrdinalIgnoreCase))
-                    {
-                        isPass = EvaluateQualifiedValue(step, result.ActualValue);
-                    }
+                    bool isJudged = result.IsJudged;
 
-                    step.Status = isPass ? TestStepStatus.Passed : TestStepStatus.Failed;
+                    step.Status = isJudged
+                        ? (isPass ? TestStepStatus.Passed : TestStepStatus.Failed)
+                        : TestStepStatus.Skipped;
                     step.ActualValue = result.ActualValue;
                     step.Duration = result.Duration;
 
@@ -1294,7 +1651,28 @@ namespace SIAT
                     // 变量显示步骤：同步更新 DisplayVariables 中的对应项(实测值/单位/PASS-FAIL)
                     if (string.Equals(step.Name, "变量显示", StringComparison.OrdinalIgnoreCase))
                     {
-                        SyncDisplayVariable(step, isPass);
+                        SyncDisplayVariable(step, isPass, isJudged);
+                    }
+
+                    // 执行类失败：日志和弹窗都要带步骤、设备、端点，方便现场直接定位
+                    if (!result.IsSuccess)
+                    {
+                        string error = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                            ? "执行失败（未返回错误信息）"
+                            : result.ErrorMessage;
+                        string deviceName = string.IsNullOrWhiteSpace(step.DeviceName) ? "未指定设备" : step.DeviceName;
+                        string endpoint = _deviceEndpoints.TryGetValue(deviceName, out var ep) ? $"（{ep}）" : string.Empty;
+                        string detail = $"步骤：{step.Name}\r\n设备：{deviceName}{endpoint}\r\n原因：{error}";
+
+                        AddLog($"步骤执行失败：{step.Name} | 设备：{deviceName}{endpoint} | {error}", "错误");
+
+                        // 变量显示判不合格属于产品判定，不弹设备错误框
+                        if (!string.Equals(step.Name, "变量显示", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string title = error.Contains("超时") ? "设备通信超时" : "设备执行失败";
+                            MessageBox.Show(detail, title, MessageBoxButton.OK, MessageBoxImage.Error);
+                            StopTesting();
+                        }
                     }
                 });
 
@@ -1394,6 +1772,8 @@ namespace SIAT
             try
             {
                 _isTesting = false;
+                StopRunningIndicator();
+                _lastRunStopped = !_lastRunPassed.HasValue;
 
                 _testStopwatch?.Stop();
                 _currentTestStopwatch.Stop();
@@ -1422,15 +1802,26 @@ namespace SIAT
                 // 更新状态栏信息
                 if (StatusMessageText != null)
                 {
-                    StatusMessageText.Text = $"测试已停止 - 总耗时: {_totalTestDuration.TotalSeconds:F3}s";
+                    StatusMessageText.Text = _lastRunPassed.HasValue
+                        ? $"测试完成 - {(_lastRunPassed.Value ? "通过" : "失败")} - 总耗时: {_totalTestDuration.TotalSeconds:F3}s"
+                        : $"测试已停止 - 总耗时: {_totalTestDuration.TotalSeconds:F3}s";
                 }
 
-                // 更新UI状态，不修改测试数据
-                if (TestStatusIndicator != null)
-                    TestStatusIndicator.Background = Brushes.Gray;
-
-                if (TestStatusText != null)
-                    TestStatusText.Text = "就绪";
+                // 更新UI状态，保留本次结果
+                if (_lastRunPassed.HasValue)
+                {
+                    if (TestStatusIndicator != null)
+                        TestStatusIndicator.Background = _lastRunPassed.Value ? Brushes.Green : Brushes.Firebrick;
+                    if (TestStatusText != null)
+                        TestStatusText.Text = _lastRunPassed.Value ? "通过" : "失败";
+                }
+                else
+                {
+                    if (TestStatusIndicator != null)
+                        TestStatusIndicator.Background = _lastRunStopped ? Brushes.DarkOrange : Brushes.Gray;
+                    if (TestStatusText != null)
+                        TestStatusText.Text = _lastRunStopped ? "已停止" : "就绪";
+                }
 
                 if (StartTestButton != null)
                     StartTestButton.IsEnabled = true;
@@ -1462,8 +1853,16 @@ namespace SIAT
                     _currentBarcode = string.Empty;
                 }
 
-                SaveLogToFile();
+                if (_testSettings.AutoSaveLog)
+                {
+                    SaveLogToFile();
+                }
+                else
+                {
+                    AddLog("已按设置跳过自动保存日志", "设置");
+                }
                 UpdateStatisticsDisplay();
+                UpdateRunStatsVisuals();
             }
             catch (Exception ex)
             {
@@ -1516,7 +1915,8 @@ namespace SIAT
                 if (selectionWindow.ShowDialog() == true && !string.IsNullOrEmpty(selectionWindow.SelectedTestCasePath))
                 {
                     LoadTestCaseFile(selectionWindow.SelectedTestCasePath);
-                    InitCornerAnimationTask();
+                    UpdateTreeSummary();
+                    UpdateRunStatsVisuals();
                 }
             }
             catch (Exception ex)
@@ -1529,6 +1929,8 @@ namespace SIAT
 
         // 用于存储设备通讯实例
         private Dictionary<string, CommunicationManagement.ICommunication> deviceCommunications = new Dictionary<string, CommunicationManagement.ICommunication>();
+        private readonly Dictionary<string, string> _deviceEndpoints = new Dictionary<string, string>();
+        private readonly List<string> _deviceConnectionErrors = new List<string>();
 
 
 
@@ -1576,9 +1978,7 @@ namespace SIAT
                                 var existingVariable = projectConfig.Variables.FirstOrDefault(v => v.Name == variable.VariableName);
                                 if (existingVariable != null)
                                 {
-                                    existingVariable.QualifiedValue = variable.QualifiedValue ?? existingVariable.QualifiedValue;
                                     existingVariable.Unit = variable.Unit ?? existingVariable.Unit;
-                                    existingVariable.IsVisible = variable.IsVisible;
                                 }
                                 else
                                 {
@@ -1588,9 +1988,7 @@ namespace SIAT
                                         Name = variable.VariableName ?? "未命名变量",
                                         Type = variable.VariableType ?? "string",
                                         Value = variable.Value ?? "", // 包含Value属性的值
-                                        IsVisible = variable.IsVisible,
                                         Description = variable.Description ?? "",
-                                        QualifiedValue = variable.QualifiedValue ?? "",
                                         Unit = variable.Unit ?? "-"
                                     };
                                     projectConfig.Variables.Add(testVariable);
@@ -1693,12 +2091,16 @@ namespace SIAT
             
             // 清除设备通讯实例
             deviceCommunications.Clear();
+            _deviceEndpoints.Clear();
             AddLog("所有设备连接已断开", "信息");
         }
 
         // 加载设备并建立通讯连接
         private async Task ConnectDevicesAsync()
         {
+            _deviceEndpoints.Clear();
+            _deviceConnectionErrors.Clear();
+
             // 从设备文件夹加载所有设备
             string devicesFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Devices");
             if (Directory.Exists(devicesFolderPath))
@@ -1706,32 +2108,111 @@ namespace SIAT
                 string[] deviceFiles = Directory.GetFiles(devicesFolderPath, "*.xml");
                 foreach (string file in deviceFiles)
                 {
-                    var device = XmlHelper.DeserializeFromFile<ResourceManagement.Device>(file);
-                    if (device != null && !string.IsNullOrEmpty(device.Name) && device.IsEnabled)
+                    ResourceManagement.Device? device = null;
+                    try
                     {
-                        AddLog($"正在连接设备: {device.Name} ({device.CommunicationType})");
-                        
-                        // 创建通讯实例并连接
-                        var communication = CommunicationManagement.CommunicationManager.CreateCommunication(device.CommunicationType, device.Params, device.DeviceType);
+                        device = XmlHelper.DeserializeFromFile<ResourceManagement.Device>(file);
+                    }
+                    catch (Exception ex)
+                    {
+                        string message = $"设备配置读取失败：{Path.GetFileName(file)} - {ex.Message}";
+                        _deviceConnectionErrors.Add(message);
+                        AddLog(message, "错误");
+                        continue;
+                    }
+
+                    if (device == null || string.IsNullOrEmpty(device.Name) || !device.IsEnabled)
+                        continue;
+
+                    string endpoint = DescribeDeviceEndpoint(device);
+                    AddLog($"正在连接设备: {device.Name}（{endpoint}）");
+
+                    CommunicationManagement.ICommunication? communication = null;
+                    try
+                    {
+                        communication = CommunicationManagement.CommunicationManager.CreateCommunication(
+                            device.CommunicationType, device.Params, device.DeviceType);
                         bool connected = await communication.ConnectAsync(device.Params);
-                        
+
                         if (connected)
                         {
-                            deviceCommunications.Add(device.Name, communication);
-                            AddLog($"设备连接成功: {device.Name}", "成功");
+                            if (!deviceCommunications.ContainsKey(device.Name))
+                                deviceCommunications.Add(device.Name, communication);
+                            _deviceEndpoints[device.Name] = endpoint;
+                            AddLog($"设备连接成功: {device.Name}（{endpoint}）", "成功");
                         }
                         else
                         {
-                            // 设备连接失败，抛出异常
-                            string errorMessage = $"设备连接失败: {device.Name} - {communication.ConnectionStatus}";
-                            AddLog(errorMessage, "错误");
-                            throw new Exception(errorMessage);
+                            string message = $"设备 {device.Name}（{endpoint}）连接失败：{communication.ConnectionStatus}";
+                            _deviceConnectionErrors.Add(message);
+                            AddLog(message, "错误");
+                            try { await communication.DisconnectAsync(); } catch { }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        string message = $"设备 {device.Name}（{endpoint}）连接异常：{ex.Message}";
+                        _deviceConnectionErrors.Add(message);
+                        AddLog(message, "错误");
+                        if (communication != null)
+                        {
+                            try { await communication.DisconnectAsync(); } catch { }
                         }
                     }
                 }
             }
-            
-            AddLog($"设备连接完成，成功连接 {deviceCommunications.Count} 个设备", "信息");
+            else
+            {
+                AddLog($"未找到设备配置目录: {devicesFolderPath}", "警告");
+            }
+
+            var missingRequired = GetRequiredDeviceNames()
+                .Where(n => !deviceCommunications.ContainsKey(n))
+                .ToList();
+            if (missingRequired.Count > 0)
+            {
+                AddLog($"当前用例所需设备未连接/未配置：{string.Join("、", missingRequired)}", "警告");
+            }
+
+            var details = new List<string>();
+            if (_deviceConnectionErrors.Count > 0)
+            {
+                details.Add("连接失败：\r\n" + string.Join("\r\n", _deviceConnectionErrors));
+            }
+            if (missingRequired.Count > 0)
+            {
+                details.Add("当前用例需要但未连接/未配置：\r\n"
+                    + string.Join("\r\n", missingRequired.Select(n => $"• {n}")));
+            }
+
+            if (details.Count > 0)
+            {
+                AddLog($"设备未就绪：{string.Join("；", details).Replace("\r\n", " ")}", "错误");
+                MessageBox.Show(
+                    string.Join("\r\n\r\n", details)
+                    + "\r\n\r\n请检查设备供电、通讯线、COM 口和 IP/端口配置；未配置的设备请到“资源管理”保存通讯参数后重新加载用例。",
+                    _deviceConnectionErrors.Count > 0 ? "设备连接失败" : "设备未就绪",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+
+            AddLog($"设备连接完成，成功 {deviceCommunications.Count} 个，失败 {_deviceConnectionErrors.Count} 个", "信息");
+        }
+
+        private static string DescribeDeviceEndpoint(ResourceManagement.Device device)
+        {
+            var p = device.Params;
+            switch (device.CommunicationType)
+            {
+                case ResourceManagement.CommunicationType.Serial:
+                    return $"{p.SerialPort} {p.BaudRate} {p.DataBits}{p.Parity}{p.StopBits}";
+                case ResourceManagement.CommunicationType.Network:
+                    return $"{p.IPAddress}:{p.Port}";
+                case ResourceManagement.CommunicationType.CAN:
+                    string fd = p.IsCanFd ? $"，CANFD 数据域 {p.CanFdDataBaudRate}" : string.Empty;
+                    return $"{device.DeviceType} {p.CanChannel} 仲裁域 {p.CanBaudRate}{fd}";
+                default:
+                    return device.DeviceType.ToString();
+            }
         }
 
         // 更新用例文件显示
@@ -1768,6 +2249,9 @@ namespace SIAT
                     TestCaseProjectsText.Text = "";
                 }
             }
+
+            UpdateTreeSummary();
+            UpdateRunStatsVisuals();
         }
 
         // 修改统计按钮点击事件
@@ -2039,6 +2523,12 @@ namespace SIAT
             }
 
             SaveStatistics();
+
+            // 生产人员直接进入测试界面，关闭测试界面即退出整个软件
+            if (_isProductionMode && Application.Current != null)
+            {
+                Application.Current.Shutdown();
+            }
         }
 
         /// <summary>
@@ -2164,63 +2654,9 @@ namespace SIAT
         }
 
         /// <summary>
-        /// 根据合格值或合格范围判断实测值是否合格
+        /// 同步更新 DisplayVariables 中对应变量的实测值、单位和判定状态；只显示项不标 PASS/FAIL
         /// </summary>
-        private bool EvaluateQualifiedValue(TestStepConfig step, string actualValue)
-        {
-            string varName = GetBoundVariableName(step);
-            if (string.IsNullOrWhiteSpace(varName)) return true;
-
-            // 从已加载项目中查找变量定义（获取 QualifiedValue/IsRange）
-            string qualifiedValue = string.Empty;
-            bool isRange = false;
-            foreach (var projectConfig in _loadedProjects)
-            {
-                var var = projectConfig.Variables.FirstOrDefault(v =>
-                    string.Equals(v.Name, varName, StringComparison.OrdinalIgnoreCase));
-                if (var != null)
-                {
-                    qualifiedValue = var.QualifiedValue ?? string.Empty;
-                    isRange = var.IsRange;
-                    break;
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(qualifiedValue))
-                return true; // 未设置合格值则默认通过
-
-            if (string.IsNullOrWhiteSpace(actualValue))
-                return false;
-
-            if (isRange)
-            {
-                // 合格范围格式: "min - max"
-                var parts = qualifiedValue.Split(new[] { " - ", "-" }, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 &&
-                    double.TryParse(parts[0].Trim(), out double min) &&
-                    double.TryParse(parts[1].Trim(), out double max) &&
-                    double.TryParse(actualValue.Trim(), out double actual))
-                {
-                    return actual >= min && actual <= max;
-                }
-                return false;
-            }
-            else
-            {
-                // 单个合格值：优先数值比较，其次字符串比较
-                if (double.TryParse(qualifiedValue.Trim(), out double qVal) &&
-                    double.TryParse(actualValue.Trim(), out double aVal))
-                {
-                    return Math.Abs(aVal - qVal) < 1e-9;
-                }
-                return string.Equals(actualValue.Trim(), qualifiedValue.Trim(), StringComparison.OrdinalIgnoreCase);
-            }
-        }
-
-        /// <summary>
-        /// 同步更新 DisplayVariables 中对应变量的实测值、单位和 PASS/FAIL 状态
-        /// </summary>
-        private void SyncDisplayVariable(TestStepConfig step, bool isPass)
+        private void SyncDisplayVariable(TestStepConfig step, bool isPass, bool isJudged)
         {
             string varName = GetBoundVariableName(step);
             if (string.IsNullOrWhiteSpace(varName)) return;
@@ -2232,7 +2668,9 @@ namespace SIAT
                 if (dv != null)
                 {
                     dv.ActualValue = step.ActualValue;
-                    dv.Status = isPass ? TestStepStatus.Passed : TestStepStatus.Failed;
+                    dv.Status = isJudged
+                        ? (isPass ? TestStepStatus.Passed : TestStepStatus.Failed)
+                        : TestStepStatus.Skipped;
                     break;
                 }
             }
@@ -2307,11 +2745,13 @@ namespace SIAT
         {
             if (project.Steps.Count == 0)
                 return TestStepStatus.Pending;
-            return project.Steps.All(s => s.Status == TestStepStatus.Passed)
-                ? TestStepStatus.Passed
-                : (project.Steps.Any(s => s.Status == TestStepStatus.Failed)
-                    ? TestStepStatus.Failed
-                    : TestStepStatus.Pending);
+            if (project.Steps.Any(s => s.Status == TestStepStatus.Failed))
+                return TestStepStatus.Failed;
+            if (project.Steps.All(s => s.Status == TestStepStatus.Passed || s.Status == TestStepStatus.Skipped))
+                return project.Steps.Any(s => s.Status == TestStepStatus.Passed)
+                    ? TestStepStatus.Passed
+                    : TestStepStatus.Skipped;
+            return TestStepStatus.Pending;
         }
 
 
@@ -2340,6 +2780,9 @@ namespace SIAT
             }
             
             AddLog($"启动模式已更新为: {_testSettings.StartMode}", "设置");
+            UpdateStartModeHint();
+            UpdateToolingStatusVisuals();
+            UpdateBarcodeVisuals();
         }
 
         /// <summary>
@@ -2532,7 +2975,10 @@ namespace SIAT
                     }
                     catch (Exception ex)
                     {
-                        AddLog($"治具卡串口连接失败: {ex.Message}", "错误");
+                        string message = $"治具卡串口连接失败：{_testSettings.ToolingJigPort}（{_testSettings.ToolingJigBaudRate}）\r\n{ex.Message}";
+                        AddLog(message, "错误");
+                        MessageBox.Show(message + "\r\n\r\n请检查治具卡供电、USB 转串口和端口是否被占用。",
+                            "治具卡连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
                         _jigSerialPort = null;
                         _isJigPortConnected = false;
                     }
@@ -2547,6 +2993,7 @@ namespace SIAT
             {
                 AddLog($"初始化工装启动失败: {ex.Message}", "错误");
             }
+            UpdateToolingStatusVisuals();
         }
         
         /// <summary>
@@ -2718,6 +3165,7 @@ namespace SIAT
                 bool di2 = (ioBitHigh & 0x02) != 0; // DI2: 启动按键2检测
                 bool di3 = (ioBitHigh & 0x04) != 0; // DI3: 到位检测
                 bool dih1 = (ioBitHigh & 0x80) != 0; // DIH1: 急停开关检测
+                bool previousEmergency = _isEmergencyStop;
                
                 
                 _isButton1Pressed = di1;           // 启动按键1按下
@@ -2726,14 +3174,26 @@ namespace SIAT
                 _isEmergencyStop = dih1;           // 急停开关状态（低电平表示急停）
                 
                 _isStatusUpdated = true;
+                UpdateToolingStatusVisuals();
                 
-                if (_isEmergencyStop)
+                if (_isEmergencyStop && !previousEmergency)
                 {
                     Dispatcher.InvokeAsync(() =>
                     {
-                        AddLog("检测到急停信号，停止测试", "错误");
+                        AddLog("检测到急停信号，停止测试并抬升治具", "错误");
+                        if (StatusMessageText != null)
+                            StatusMessageText.Text = "急停已触发，测试停止、治具抬起";
                         _currentToolingState = ToolingState.Idle;
-                        StopTestButton_Click(null, new RoutedEventArgs());
+                        StopTesting();
+                    });
+                }
+                else if (!_isEmergencyStop && previousEmergency)
+                {
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        AddLog("急停已恢复，需重新按按钮1+2 开始下一轮", "工装");
+                        if (StatusMessageText != null)
+                            StatusMessageText.Text = "急停已恢复，等待重新触发";
                     });
                 }
             }
@@ -2930,6 +3390,8 @@ namespace SIAT
                         }
                         break;
                 }
+
+                UpdateToolingStatusVisuals();
             }
             catch (Exception ex)
             {
@@ -2941,6 +3403,7 @@ namespace SIAT
                     SendLedOffCommand();
                     _isScanTriggered = false;
                     _currentToolingState = ToolingState.Idle;
+                    UpdateToolingStatusVisuals();
                 });
             }
         }
@@ -3235,6 +3698,7 @@ namespace SIAT
         /// </summary>
         private void BarcodeText_TextChanged(object sender, TextChangedEventArgs e)
         {
+            UpdateBarcodeVisuals();
             if (BarcodeText != null && !string.IsNullOrEmpty(BarcodeText.Text))
             {
                 CheckBarcodeAndStartTest(BarcodeText.Text);

@@ -174,7 +174,7 @@ namespace SIAT
                     };
                     
                     // 打开项目编辑界面
-                    var projectEditWindow = new ProjectEditWindow(projectConfig, projectDirectory)
+                    var projectEditWindow = new ProjectEditorWindow(projectConfig, projectDirectory)
                     {
                         Owner = this.Owner
                     };

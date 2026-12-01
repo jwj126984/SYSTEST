@@ -95,7 +95,6 @@ namespace SIAT.TSET
         private string _name = string.Empty;
         private string _description = string.Empty;
         private int _order = 0;
-        private bool _isVisible = true;
         private string _deviceName = string.Empty;
         private string _protocolContent = string.Empty;
         private string _protocolType = string.Empty;
@@ -123,12 +122,6 @@ namespace SIAT.TSET
         {
             get => _order;
             set { _order = value; OnPropertyChanged(); }
-        }
-
-        public bool IsVisible
-        {
-            get => _isVisible;
-            set { _isVisible = value; OnPropertyChanged(); }
         }
 
         public string DeviceName
@@ -236,15 +229,13 @@ namespace SIAT.TSET
         private string _name = string.Empty;
         private string _type = "string";
         private string _value = string.Empty;
-        private bool _isVisible = true;
         private string _description = string.Empty;
-        private string _qualifiedValue = string.Empty;
+        private string _judgeText = string.Empty;
         private string _unit = string.Empty;
         private string _actualValue = string.Empty;
         private TestStepStatus _status = TestStepStatus.Pending;
         private string _testTime = string.Empty;
         private TimeSpan _duration = TimeSpan.Zero;
-        private bool _isRange = false;
 
         public string Name
         {
@@ -264,22 +255,17 @@ namespace SIAT.TSET
             set { _value = value; OnPropertyChanged(); }
         }
 
-        public bool IsVisible
-        {
-            get => _isVisible;
-            set { _isVisible = value; OnPropertyChanged(); }
-        }
-
         public string Description
         {
             get => _description;
             set { _description = value; OnPropertyChanged(); }
         }
 
-        public string QualifiedValue
+        [XmlIgnore]
+        public string JudgeText
         {
-            get => _qualifiedValue;
-            set { _qualifiedValue = value; OnPropertyChanged(); }
+            get => _judgeText;
+            set { _judgeText = value; OnPropertyChanged(); }
         }
 
         public string Unit
@@ -312,20 +298,13 @@ namespace SIAT.TSET
             set { _duration = value; OnPropertyChanged(); }
         }
 
-        public bool IsRange
-        {
-            get => _isRange;
-            set { _isRange = value; OnPropertyChanged(); }
-        }
-
         public TestVariable() { }
 
-        public TestVariable(string name, string type, string value, bool isVisible = true)
+        public TestVariable(string name, string type, string value)
         {
             Name = name;
             Type = type;
             Value = value;
-            IsVisible = isVisible;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -357,7 +336,6 @@ namespace SIAT.TSET
         public int Index { get; set; }
         public TestCaseStep Step { get; set; } = new TestCaseStep();
         public string DeviceName { get; set; } = string.Empty;
-        public bool IsVisible { get; set; } = true;
         public List<ResultVariableItem> ResultVariableBindings { get; set; } = new List<ResultVariableItem>();
         
         [XmlArray("InputBindings")]
@@ -445,10 +423,7 @@ namespace SIAT.TSET
         public string VariableName { get; set; } = string.Empty;
         public string VariableType { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
-        public bool IsVisible { get; set; } = true;
-        public string QualifiedValue { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
-        public bool IsRange { get; set; } = false;
         public string Value { get; set; } = string.Empty;
     }
 
@@ -644,10 +619,7 @@ namespace SIAT.TSET
                                                 VariableName = inputBindingItem.InputVariable.VariableName,
                                                 VariableType = inputBindingItem.InputVariable.VariableType,
                                                 Description = inputBindingItem.InputVariable.Description,
-                                                IsVisible = inputBindingItem.InputVariable.IsVisible,
-                                                QualifiedValue = inputBindingItem.InputVariable.QualifiedValue,
                                                 Unit = inputBindingItem.InputVariable.Unit,
-                                                IsRange = inputBindingItem.InputVariable.IsRange,
                                                 Value = inputBindingItem.InputVariable.Value
                                             };
                                             bindingItem.IsBound = true;
@@ -698,10 +670,7 @@ namespace SIAT.TSET
                                                 VariableName = outputBindingItem.OutputVariable.VariableName,
                                                 VariableType = outputBindingItem.OutputVariable.VariableType,
                                                 Description = outputBindingItem.OutputVariable.Description,
-                                                IsVisible = outputBindingItem.OutputVariable.IsVisible,
-                                                QualifiedValue = outputBindingItem.OutputVariable.QualifiedValue,
                                                 Unit = outputBindingItem.OutputVariable.Unit,
-                                                IsRange = outputBindingItem.OutputVariable.IsRange,
                                                 Value = outputBindingItem.OutputVariable.Value
                                             };
                                             bindingItem.IsBound = true;
@@ -731,7 +700,6 @@ namespace SIAT.TSET
                                     Name = stepName,
                                     Description = stepName,
                                     Order = stepItem.Index,
-                                    IsVisible = stepItem.IsVisible,
                                     DeviceName = deviceName,
                                     ProtocolContent = protocolContent,
                                     ProtocolType = originalStep?.Protocol?.Type.ToString() ?? string.Empty,
@@ -773,11 +741,8 @@ namespace SIAT.TSET
                                     Name = projectVar.VariableName ?? "未命名变量",
                                     Type = projectVar.VariableType ?? "string",
                                     Value = projectVar.Value ?? "", // 使用项目变量的Value属性值
-                                    QualifiedValue = projectVar.QualifiedValue ?? "", // 判断值
-                                    IsVisible = projectVar.IsVisible,
                                     Description = projectVar.Description ?? "",
                                     Unit = projectVar.Unit ?? "-", // 使用变量的实际单位，默认值为"-"
-                                    IsRange = projectVar.IsRange, // 同步合格值类型(单值/范围)
                                     ActualValue = "", // 实测值初始为空
                                     Status = TestStepStatus.Pending // 初始状态
                                 };
